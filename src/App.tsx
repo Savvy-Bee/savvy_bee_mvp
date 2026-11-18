@@ -5,41 +5,13 @@ import { Icon } from './ui/icons';
 import { Toaster } from './ui/kit';
 import { Welcome, Intro, Phone as PhoneStep, Otp, Unlock, Setup, Armed } from './screens/onboarding';
 import { Home } from './screens/home';
-import { Spend, Transactions, Budgets, Heatmap, Subscriptions, SafeExplainer, LinkBank, BankDetail } from './screens/spend';
-import { Wallet, Fund } from './screens/wallet';
-import { Transfer } from './screens/transfer';
-import { Bills, Receipt } from './screens/bills';
-import { Save, GoalDetail, GoalNew } from './screens/save';
-import { Nahl } from './screens/nahl';
-import { Hive, CircleDetail, Invest, Notifications, Settings, Kyc, FloorScreen } from './screens/more';
+import { Spend } from './screens/spend2';
+import { Save } from './screens/save2';
+import { Invest } from './screens/invest2';
+import { Nahl, Hive } from './screens/nahl2';
+import { routeEl, ROUTES } from './routes';
 
 const TABS: [Tab, string, string][] = [['home', 'Home', 'home'], ['spend', 'Spend', 'card'], ['save', 'Save', 'saveTab'], ['invest', 'Invest', 'invest'], ['nahl', 'Nahl', 'nahl'], ['hive', 'Hive', 'hive']];
-
-function routeEl(r: Route): ReactNode {
-  const p = r.params ?? {};
-  switch (r.name) {
-    case 'wallet': return <Wallet request={p.request} />;
-    case 'fund': return <Fund from={p.from} />;
-    case 'transfer': return <Transfer />;
-    case 'bills': return <Bills cat={p.cat} />;
-    case 'receipt': return <Receipt id={p.id} />;
-    case 'transactions': return <Transactions search={p.search} />;
-    case 'budgets': return <Budgets />;
-    case 'heatmap': return <Heatmap />;
-    case 'subs': return <Subscriptions />;
-    case 'safe': return <SafeExplainer />;
-    case 'linkBank': return <LinkBank />;
-    case 'bank': return <BankDetail id={p.id} />;
-    case 'goal': return <GoalDetail id={p.id} />;
-    case 'goalNew': return <GoalNew />;
-    case 'circle': return <CircleDetail id={p.id} />;
-    case 'notifications': return <Notifications />;
-    case 'settings': return <Settings />;
-    case 'kyc': return <Kyc step={p.step} />;
-    case 'floor': return <FloorScreen />;
-    default: return null;
-  }
-}
 
 const tabEl = (t: Tab) => ({ home: <Home />, spend: <Spend />, save: <Save />, invest: <Invest />, nahl: <Nahl />, hive: <Hive /> }[t]);
 
@@ -96,22 +68,25 @@ function StatusBar() {
   );
 }
 
+const P = (name: string, params?: Record<string, any>): [string, () => void] => [name, () => {}];
+const go = (route: string, params?: Record<string, any>) => () => app(() => navRef?.push(route, params));
+const tab = (t: Tab) => () => app(() => navRef?.go(t));
 const SCREENS: [string, [string, () => void][]][] = [
-  ['Onboarding', [
-    ['Welcome', () => store.set((d) => { d.stage = 'welcome'; })], ['Intro', () => store.set((d) => { d.stage = 'intro'; })], ['Phone number', () => store.set((d) => { d.stage = 'phone'; })],
-    ['Enter the code', () => store.set((d) => { d.stage = 'otp'; if (!d.user.phone) d.user.phone = '8030000000'; })], ['Unlock checklist', () => store.set((d) => { d.stage = 'unlock'; })],
-    ['Setup steps 01–08', () => store.set((d) => { d.stage = 'setup'; })], ['Cockpit armed', () => store.set((d) => { d.stage = 'armed'; })],
+  ['Start here', [
+    ['01 Onboarding · welcome', () => store.set((d) => { d.stage = 'welcome'; })], ['01 Onboarding · intro', () => store.set((d) => { d.stage = 'intro'; })], ['01 Onboarding · phone', () => store.set((d) => { d.stage = 'phone'; })],
+    ['01 Onboarding · code', () => store.set((d) => { d.stage = 'otp'; if (!d.user.phone) d.user.phone = '8030000000'; })], ['01 Onboarding · unlock checklist', () => store.set((d) => { d.stage = 'unlock'; })],
+    ['01 Onboarding · setup 01–08', () => store.set((d) => { d.stage = 'setup'; })], ['01 Onboarding · cockpit armed', () => store.set((d) => { d.stage = 'armed'; })],
+    ['02 Open Wallet', go('openWallet')], ['03–07 First runs (new user)', () => { store.reset(); store.set((d) => { d.stage = 'app'; d.user.name = 'Ope Ogundipe'; d.user.phone = '8030000000'; }); }],
   ]],
-  ['Tabs', TABS.map(([k, l]) => [l, () => app(() => navRef?.go(k))])],
-  ['Spend', [
-    ['Wallet & account number', () => app(() => navRef?.push('wallet'))], ['Add money', () => app(() => navRef?.push('fund'))], ['Request', () => app(() => navRef?.push('wallet', { request: true }))],
-    ['Transfer', () => app(() => navRef?.push('transfer'))], ['Pay bills', () => app(() => navRef?.push('bills'))], ['Airtime & data', () => app(() => navRef?.push('bills', { cat: 'airtime' }))],
-    ['Electricity', () => app(() => navRef?.push('bills', { cat: 'electricity' }))], ['Link a bank (Mono)', () => app(() => navRef?.push('linkBank'))],
-    ['Safe to spend', () => app(() => navRef?.push('safe'))], ['Budgets', () => app(() => navRef?.push('budgets'))], ['Heatmap', () => app(() => navRef?.push('heatmap'))],
-    ['Subscriptions', () => app(() => navRef?.push('subs'))], ['Transactions', () => app(() => navRef?.push('transactions'))],
-  ]],
-  ['Account', [['KYC & limits', () => app(() => navRef?.push('kyc'))], ['Safety Floor', () => app(() => navRef?.push('floor'))], ['Notifications', () => app(() => navRef?.push('notifications'))], ['Settings', () => app(() => navRef?.push('settings'))]]],
+  ['Home', [['08 Home', tab('home')], ['09 Transactions', go('activity')], ['10 Money Graph', go('moneyGraph')], ['11 Financial Twin', go('twin')], ['12 Milestone Memory', go('milestones')], ['13 Scenarios', go('scenarios')], ['14 Shortfall Predictor', go('forecast')], ['15 Settings', go('settings')], ['Search', go('search')], ['Notifications', go('notifications')], ['Payday plan', go('paydayPlan')], ['Momentum', go('momentum')]]],
+  ['Spend', [['16 Spend', tab('spend')], ['Recurring', go('subs')], ['Spending heatmap', go('heatmap')], ['Edit budgets', go('editBudgets')], ['Send / Pay', go('transfer')], ['Wallet & account number', go('wallet')], ['Add money', go('fund')], ['Request', go('wallet', { request: true })], ['Pay bills', go('bills')], ['Airtime & data', go('bills', { cat: 'airtime' })], ['Electricity', go('bills', { cat: 'electricity' })], ['Link a bank (Mono)', go('linkBank')], ['All accounts', go('accounts')], ['Safe to spend', go('safe')], ['KYC & limits', go('kyc')]]],
+  ['Save & circles', [['17 Save', tab('save')], ['18 Save Together', go('saveTogether')], ['19 Group Goal', go('groupGoal', { id: 'detty' })], ['20 Group Detail', go('groupPreview', { id: 'yaba' })], ['21 Group Decision', go('decision')], ['22 Savings Rules', go('rules')], ['23 Savings Trust', go('yield')], ['24 Circle Join', go('join', { id: 'yaba' })], ['25 Savvy Circle', go('circle')], ['26 Cycle States', go('cycle')], ['27 Compound Loop', go('loop')], ['28 Invite', go('invite')], ['29 Nahl Group Register', go('register')], ['Lock spectrum', go('lock')], ['GoldNest', go('hedge', { id: 'gold' })], ['New capsule', go('goalNew')], ['Stress preview', go('stress')]]],
+  ['Invest', [['30 Invest', tab('invest')], ['31 My Portfolio', go('portfolio')], ['32 Stock Screener', go('screener')], ['33 Stock Detail', go('stock', { t: 'DANGCEM' })], ['34 Buy Order Ticket', go('ticket', { t: 'DANGCEM', side: 'buy' })], ['35 Sell Order Ticket', go('ticket', { t: 'DANGCEM', side: 'sell' })], ['36 Confirm Investment', go('confirmInvest', { amount: 50000 })], ['37 Rebalance', go('rebalance')], ['38 Risk Profile', go('riskProfile')], ['39 Portfolio Simulation', go('simulation')], ['40 Quarterly Audit', go('audit')], ['41 Co-Own Asset', go('coown', { id: 'epe' })], ['42 Investment Circle', go('club', { id: 'ngx-blue' })], ['Funds', go('funds')], ['Tax · 2026', go('invPage', { page: 'tax' })]]],
+  ['Nahl & Hive', [['43 Nahl Experience', tab('nahl')], ['Daily briefing', go('briefing')], ['44 Hive', tab('hive')], ['Hive · Marketplace', go('hive', { tab: 'Marketplace' })], ['45 Trust & Escrow', go('trust')]]],
 ];
+void P;
+// QA hook: lets the test harness open any route.
+(window as any).__sb = { nav: () => navRef, routes: Object.keys(ROUTES), store };
 function app(fn: () => void) { if (store.get().stage !== 'app') store.set((d) => { d.stage = 'app'; }); setTimeout(fn, 30); }
 
 function ScreensMenu({ onClose }: { onClose: () => void }) {

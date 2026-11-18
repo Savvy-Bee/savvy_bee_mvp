@@ -38,7 +38,7 @@ export interface BillReceipt {
 
 export interface Note { id: string; date: string; title: string; body: string; read?: boolean; tone?: 'good' | 'warn' | 'info' }
 
-export interface Holding { ticker: string; name: string; units: number; price: number; cost: number }
+export interface Holding { ticker: string; name: string; units: number; price: number; cost: number; kind?: 'fund' | 'stock' }
 export interface Circle { id: string; name: string; kind: 'ajo' | 'goal'; members: { name: string; paid: boolean; me?: boolean }[]; contribution: number; target?: number; held: number; myShare: number; nextPayout?: string; position?: number }
 
 export interface User {
@@ -65,6 +65,9 @@ export interface State {
   dark: boolean;
   chaos: boolean;
   hide: boolean;
+  frozen?: boolean;
+  budgets?: Record<string, number>;
+  done?: Record<string, boolean>; // UI commitments (levers, nudges, votes) for the demo
 }
 
 export type { Tier };

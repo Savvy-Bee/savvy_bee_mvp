@@ -1,6 +1,6 @@
 # Savvy Bee MVP
 
-A clickable, working rebuild of the mysavvybee.com demo: onboarding, Home, Spend (wallet, linked banks, transfers, bills, budgets, heatmap, subscriptions), Save, Nahl and Hive. Invest is read-only.
+A clickable, working frontend of the full mysavvybee.com demo: all 46 demo screens plus the routes they imply (69 routes in total). See `docs/ROUTES.md` for the map.
 
 ```
 npm install
@@ -21,5 +21,7 @@ npm run build    # single-file dist/index.html
 | `src/seed.ts` | New-user state and the demo persona (₦1,575,900 combined) |
 | `src/screens/` | UI |
 | `docs/RAILS.md` | Handoff for the rails engineer |
+| `docs/ROUTES.md` | Every demo screen and extrapolated route |
+| `docs/SCREENS-SPEC.md` | Copy and layout notes taken from the demo screenshots |
 
 Design tokens come from the handoff's Alabaster design system (`src/theme.css`).

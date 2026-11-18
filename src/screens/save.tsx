@@ -107,10 +107,10 @@ export function GoalDetail({ id }: { id: string }) {
   );
 }
 
-export function GoalNew() {
+export function GoalNew({ name = '', target: preset }: { name?: string; target?: number }) {
   const nav = useNav();
-  const [n, setN] = useState('');
-  const [t, setT] = useState('');
+  const [n, setN] = useState(name);
+  const [t, setT] = useState(preset ? String(preset) : '');
   const [mo, setMo] = useState('');
   const [day, setDay] = useState(2);
   const target = Number(t) * 100, monthly = Number(mo) * 100;

@@ -165,7 +165,7 @@ export async function payBill(p: { category: string; biller: string; serviceID: 
   if (p.amount > limitLeft(s)) throw new RailError('limit', `${TIERS[tierOf(s.user)].name} lets you spend ${fmt(limitLeft(s))} more today`);
   const requestId = vtRequestId();
   const entryId = uid('led'), billId = uid('bill');
-  const cat = p.category === 'airtime' || p.category === 'data' ? 'Data & airtime' : 'Bills';
+  const cat = p.category === 'airtime' || p.category === 'data' ? 'Data' : p.category === 'electricity' ? 'Utilities' : 'Bills';
   const label = p.category === 'airtime' ? `${p.biller} airtime` : p.category === 'data' ? `${p.biller} data` : p.biller;
   store.set((d) => {
     d.ledger.push({ id: entryId, date: now(), narration: label, amount: -p.amount, kind: 'bill', category: cat, status: 'held', ref: requestId, counterparty: p.billersCode });
@@ -224,4 +224,30 @@ export function withdrawFromGoal(goalId: string, amount: number) {
 }
 export function pauseGoal(goalId: string, cycles: number) {
   store.set((d) => { const g = d.goals.find((x) => x.id === goalId); if (g) g.pausedCycles = cycles; });
+}
+
+// ---------------- Invest (broker partner TBC: mock fills at the quoted price) ----------------
+export function buyAsset(p: { ticker: string; name: string; price: number; amount: number; kind: 'fund' | 'stock' }) {
+  const s = store.get();
+  if (!s.wallet) throw new RailError('no_wallet', 'Open your wallet first');
+  if (p.amount > walletBalance(s.ledger)) throw new RailError('insufficient', 'Not enough in your wallet');
+  store.set((d) => {
+    d.ledger.push({ id: uid('led'), date: now(), narration: `Bought ${p.ticker}`, amount: -p.amount, kind: 'invest', category: 'Investing', status: 'posted', ref: uid('ord'), internal: true });
+    const h = d.holdings.find((x) => x.ticker === p.ticker);
+    const units = p.kind === 'fund' ? p.amount / p.price : p.amount / p.price;
+    if (h) { h.units = Math.round((h.units + units) * 100) / 100; h.cost += p.amount; }
+    else d.holdings.push({ ticker: p.ticker, name: p.name, units: Math.round(units * 100) / 100, price: p.price, cost: p.amount, kind: p.kind });
+  });
+}
+export function sellAsset(ticker: string, units: number) {
+  const h = store.get().holdings.find((x) => x.ticker === ticker);
+  if (!h || units > h.units + 0.001) throw new RailError('insufficient', `You hold ${h?.units ?? 0} ${ticker}`);
+  const proceeds = Math.round(units * h.price);
+  store.set((d) => {
+    const x = d.holdings.find((y) => y.ticker === ticker)!;
+    x.cost = Math.round(x.cost * (1 - units / x.units)); x.units = Math.round((x.units - units) * 100) / 100;
+    if (x.units <= 0.001) d.holdings = d.holdings.filter((y) => y.ticker !== ticker);
+    d.ledger.push({ id: uid('led'), date: now(), narration: `Sold ${ticker}`, amount: proceeds, kind: 'invest', category: 'Investing', status: 'posted', ref: uid('ord'), internal: true });
+  });
+  return proceeds;
 }

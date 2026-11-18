@@ -68,7 +68,7 @@ const inMonth = (iso: string, now: Date) => { const d = new Date(iso); return d.
 
 export function monthStats(s: State, now = new Date()) {
   const rows = feed(s).filter((t) => inMonth(t.date, now));
-  const rails = BUDGET_RAILS.map((r) => ({ ...r, spent: rows.filter((t) => t.direction === 'out' && t.category === r.cat).reduce((a, t) => a + t.amount, 0) }));
+  const rails = BUDGET_RAILS.map((r) => ({ ...r, limit: s.budgets?.[r.cat] ?? r.limit, spent: rows.filter((t) => t.direction === 'out' && t.category === r.cat).reduce((a, t) => a + t.amount, 0) }));
   const spent = rails.reduce((a, r) => a + r.spent, 0);
   const budget = rails.reduce((a, r) => a + r.limit, 0);
   const inflow = rows.filter((t) => t.direction === 'in' && !t.internal && t.category === 'Income').reduce((a, t) => a + t.amount, 0);

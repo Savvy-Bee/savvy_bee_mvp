@@ -5,7 +5,7 @@ import { BANKS, monthSpend } from './rails/synth';
 import type { MonoTxn } from './rails/types';
 import { naira } from './engine';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export function fresh(): State {
   return {
@@ -46,39 +46,41 @@ export function demo(now = new Date()): State {
   const e = (day: number, narration: string, amt: number, kind: LedgerEntry['kind'], category: LedgerEntry['category'], internal = false): LedgerEntry =>
     ({ id: `led_${month.length}_${day}`, date: at(now, day), narration, amount: amt, kind, category, status: 'posted', ref: `seed_${month.length}`, internal });
   month.push(e(2, 'Top up from GTBank', naira(150_000), 'inflow', 'Transfers', true));
-  month.push(e(2, 'To Emergency buffer', -naira(35_000), 'pot', 'Savings', true));
+  month.push(e(2, 'Auto-save → Emergency', -naira(35_000), 'pot', 'Savings', true));
   month.push(e(4, 'Bought GTCO · 40 units', -naira(40_000), 'invest', 'Investing', true));
-  month.push(e(5, 'To School fees', -naira(25_000), 'pot', 'Savings', true));
+  month.push(e(5, 'Auto-save → Rent goal', -naira(25_000), 'pot', 'Savings', true));
   for (const t of monthSpend('wallet', now, 42)) month.push({ id: t.id, date: t.date, narration: t.narration, amount: -t.amount, kind: 'transfer', category: t.category, status: 'posted', ref: t.id });
   const net = month.reduce((a, x) => a + x.amount, 0);
   const opening: LedgerEntry = { id: 'led_open', date: new Date(now.getFullYear(), now.getMonth(), 1, 0, 1).toISOString(), narration: 'Balance brought forward', amount: naira(847_200) - net, kind: 'opening', category: 'Transfers', status: 'posted', ref: 'open' };
   s.ledger = [opening, ...month].sort((a, b) => a.date.localeCompare(b.date));
 
   s.goals = [
-    { id: 'g_rent', name: 'Rent 2027', target: naira(1_200_000), saved: naira(120_000), color: '#185FA5', monthly: naira(45_000), day: 25, pausedCycles: 0, due: new Date(now.getFullYear() + 1, 1, 28).toISOString() },
-    { id: 'g_emerg', name: 'Emergency buffer', target: naira(300_000), saved: naira(60_000), color: '#3A8566', monthly: naira(35_000), day: 2, pausedCycles: 0 },
-    { id: 'g_school', name: 'School fees', target: naira(250_000), saved: naira(25_000), color: '#3C3489', monthly: naira(30_000), day: 27, pausedCycles: 0, lockedUntil: new Date(now.getTime() + 74 * 86400_000).toISOString() },
-    { id: 'g_laptop', name: 'Laptop', target: naira(500_000), saved: naira(10_000), color: '#B8860B', monthly: naira(0), day: 1, pausedCycles: 0 },
+    { id: 'g_rent', name: 'Rent', target: naira(200_000), saved: naira(124_000), color: '#185FA5', monthly: naira(45_000), day: 25, pausedCycles: 0, due: new Date(now.getFullYear() + 1, 1, 28).toISOString(), lockedUntil: new Date(now.getTime() + 61 * 86400_000).toISOString() },
+    { id: 'g_emerg', name: 'Emergency', target: naira(100_000), saved: naira(57_000), color: '#3A8566', monthly: naira(35_000), day: 2, pausedCycles: 0 },
+    { id: 'g_laptop', name: 'Laptop', target: naira(100_000), saved: naira(34_000), color: '#B8860B', monthly: naira(30_000), day: 27, pausedCycles: 0 },
   ];
   s.commitments = [
     { id: 'c_ikedc', name: 'IKEDC prepaid', amount: naira(25_000), day: 20, kind: 'bill' },
     { id: 'c_spec', name: 'Spectranet', amount: naira(18_000), day: 22, kind: 'bill' },
     { id: 'c_rent', name: 'Rent 2027 transfer', amount: naira(45_000), day: 25, kind: 'goal', goalId: 'g_rent' },
     { id: 'c_gym', name: 'BodyFit gym', amount: naira(12_200), day: 26, kind: 'bill' },
-    { id: 'c_school', name: 'School fees transfer', amount: naira(30_000), day: 27, kind: 'goal', goalId: 'g_school' },
+    { id: 'c_laptop', name: 'Laptop transfer', amount: naira(30_000), day: 27, kind: 'goal', goalId: 'g_laptop' },
     { id: 'c_service', name: 'Estate service charge', amount: naira(60_000), day: 28, kind: 'bill' },
   ];
   s.subs = [
-    { id: 's_netflix', name: 'Netflix', amount: naira(7_000), source: 'Kuda', day: 6, lastOpenedDays: 2 },
-    { id: 's_spotify', name: 'Spotify', amount: naira(1_900), source: 'Kuda', day: 9, lastOpenedDays: 0 },
-    { id: 's_showmax', name: 'Showmax', amount: naira(4_500), source: 'OPay', day: 11, lastOpenedDays: 64 },
-    { id: 's_audiomack', name: 'Audiomack', amount: naira(2_700), source: 'OPay', day: 14, lastOpenedDays: 51 },
-    { id: 's_icloud', name: 'iCloud+', amount: naira(1_200), source: 'Savvy Bee', day: 21, lastOpenedDays: 1 },
+    { id: 's_notion', name: 'Notion', amount: naira(2_400), source: 'GTBank', day: (now.getDate() + 3) % 28 || 1, lastOpenedDays: 64 },
+    { id: 's_netflix', name: 'Netflix', amount: naira(4_800), source: 'Kuda', day: (now.getDate() + 12) % 28 || 1, lastOpenedDays: 61 },
+    { id: 's_dstv', name: 'DSTV Premium', amount: naira(24_500), source: 'GTBank', day: (now.getDate() + 9) % 28 || 1, lastOpenedDays: 4 },
+    { id: 's_apple', name: 'Apple Music', amount: naira(1_800), source: 'Kuda', day: (now.getDate() + 15) % 28 || 1, lastOpenedDays: 9 },
+    { id: 's_spotify', name: 'Spotify', amount: naira(1_200), source: 'Kuda', day: (now.getDate() + 20) % 28 || 1, lastOpenedDays: 0 },
   ];
   s.holdings = [
-    { ticker: 'GTCO', name: 'Guaranty Trust Holding', units: 640, price: naira(68.5), cost: naira(40_000) },
-    { ticker: 'DANGCEM', name: 'Dangote Cement', units: 80, price: naira(480), cost: naira(36_000) },
-    { ticker: 'STANBICETF30', name: 'Stanbic IBTC ETF 30', units: 405.2, price: naira(50), cost: naira(18_000) },
+    { ticker: 'NGXEQ', name: 'NGX Equity Basket', units: 1, price: naira(36_000), cost: naira(34_000), kind: 'fund' },
+    { ticker: 'FGNBOND', name: 'FGN Bond Fund', units: 1, price: naira(15_000), cost: naira(14_600), kind: 'fund' },
+    { ticker: 'LOTUS', name: 'Lotus Halal (Sukuk)', units: 1, price: naira(9_000), cost: naira(8_900), kind: 'fund' },
+    { ticker: 'DANGCEM', name: 'Dangote Cement', units: 50, price: naira(485), cost: naira(21_575), kind: 'stock' },
+    { ticker: 'GTCO', name: 'GTCO Holdings', units: 200, price: naira(58.2), cost: naira(10_400), kind: 'stock' },
+    { ticker: 'ZENITHBANK', name: 'Zenith Bank', units: 156.82, price: naira(42.15), cost: naira(6_100), kind: 'stock' },
   ];
   s.circles = [
     { id: 'h_ajo', name: 'Lekki Ladies Ajo', kind: 'ajo', contribution: naira(20_000), held: naira(120_000), myShare: naira(60_000), position: 4, nextPayout: new Date(now.getFullYear(), now.getMonth() + 1, 5).toISOString(),
@@ -87,7 +89,7 @@ export function demo(now = new Date()): State {
       members: [{ name: 'Ope Ogundipe', paid: true, me: true }, { name: 'Tunde B.', paid: true }, { name: 'Segun A.', paid: false }, { name: 'Emeka O.', paid: true }] },
   ];
   s.notes = [
-    { id: 'n1', date: at(now, now.getDate(), 8), title: 'You are ₦5,000 over on Food', body: 'Everything else is under budget. Net, you are in good shape.', tone: 'warn' },
+    { id: 'n1', date: at(now, now.getDate(), 8), title: 'You are ₦5,400 over on food delivery', body: 'Everything else is under budget. Net, you are in good shape.', tone: 'warn' },
     { id: 'n2', date: at(now, now.getDate() - 1, 9), title: 'Showmax renews on the 11th', body: 'You have not opened it in 64 days. Cancelling saves ₦54,000 a year.', tone: 'info' },
     { id: 'n3', date: at(now, 1, 9), title: 'Salary landed in GTBank', body: '₦320,000 arrived. Payday auto-save ran the next morning.', tone: 'good', read: true },
   ];

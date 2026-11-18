@@ -4,6 +4,7 @@ import { fmt, ordinal, consequence, limitLeft, walletBalance, tierOf, safeToSpen
 import { TIERS, TRANSFER_FEE } from '../config';
 import { Icon } from '../ui/icons';
 import { Card, Header, Row, Scroll, Btn, Field, Footer, Empty, BankBadge, Spinner, Sheet, Tile } from '../ui/kit';
+import { Seg, Chips, Avatar } from '../ui/kit2';
 import { useNav } from '../nav';
 import { Approve, Busy } from './shared';
 import { NG_BANKS } from '../rails/mock';
@@ -24,6 +25,19 @@ export function Transfer() {
   const [approve, setApprove] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; ref: string; fee: number; message: string } | null>(null);
   const [err, setErr] = useState('');
+  const [mode, setMode] = useState<'Quick send' | 'Ask Nahl'>('Quick send');
+  const [how, setHow] = useState<'Account no.' | 'Contacts' | '@ / phone'>('Account no.');
+  const [tag, setTag] = useState('');
+  const [ask, setAsk] = useState('');
+  const CONTACTS = [{ n: 'ADAEZE NWOSU', b: '058', bn: 'GTBank', a: '0123456712' }, { n: 'TUNDE BAKARE', b: '044', bn: 'Access Bank', a: '0691234501' }, { n: 'CHIDINMA OKAFOR', b: '50211', bn: 'Kuda', a: '2001234533' }, { n: 'EMEKA OBI', b: '057', bn: 'Zenith Bank', a: '2081234544' }];
+  const pickContact = (c: typeof CONTACTS[number]) => { setBank({ code: c.b, name: c.bn }); setAcct(c.a); setHow('Account no.'); };
+  const runAsk = () => {
+    const amt = ask.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s?(k|m)?/i);
+    const c = CONTACTS.find((x) => ask.toLowerCase().includes(x.n.split(' ')[0].toLowerCase()));
+    if (!c) { setErr('I couldn\'t match a contact. Try a first name like Tunde or Adaeze.'); return; }
+    setErr(''); pickContact(c); if (amt) setAmt(String(Math.round(parseFloat(amt[1]) * (amt[2]?.toLowerCase() === 'k' ? 1e3 : amt[2]?.toLowerCase() === 'm' ? 1e6 : 1))));
+    setMemo(ask.match(/for (.+)$/i)?.[1] ?? ''); setMode('Quick send');
+  };
 
   useEffect(() => {
     setName(''); setRerr('');
@@ -73,9 +87,22 @@ export function Transfer() {
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <Header title={step === 'who' ? 'Send to' : step === 'amount' ? 'How much?' : 'Check and send'} sub={step === 'who' ? `${fmt(bal)} in your wallet` : `To ${name}`} onBack={() => (step === 'who' ? nav.back() : setStep(step === 'review' ? 'amount' : 'who'))} />
+      <Header title={step === 'who' ? 'Send / Pay' : step === 'amount' ? 'How much?' : 'Check and send'} sub={step === 'who' ? `${fmt(bal)} in your wallet` : `To ${name}`} onBack={() => (step === 'who' ? nav.back() : setStep(step === 'review' ? 'amount' : 'who'))} />
       <Scroll>
-        {step === 'who' && <>
+        {step === 'who' && <Seg options={['Quick send', 'Ask Nahl'] as any} value={mode} onChange={setMode as any} style={{ marginBottom: 14 }} />}
+        {step === 'who' && mode === 'Ask Nahl' && <>
+          <div style={{ fontSize: 14, color: 'var(--ink2)', lineHeight: 1.5, marginBottom: 12 }}>Say it the way you would to a friend. Nahl fills in the details and checks your floor before anything moves.</div>
+          <textarea value={ask} onChange={(e) => setAsk(e.target.value)} rows={3} placeholder="Send Tunde 15k for rent share" style={{ width: '100%', borderRadius: 14, border: 'none', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 14, fontSize: 15, fontFamily: 'inherit', color: 'var(--ink)', resize: 'none', outline: 'none' }} />
+          {err && <div style={{ color: 'var(--red)', fontSize: 13, marginTop: 8 }}>{err}</div>}
+          <div style={{ marginTop: 12 }}><Btn disabled={ask.length < 4} onClick={runAsk}>Fill it in</Btn></div>
+        </>}
+        {step === 'who' && mode === 'Quick send' && <div style={{ marginBottom: 18 }}><Chips options={['Account no.', 'Contacts', '@ / phone'] as any} value={how} onChange={setHow as any} /></div>}
+        {step === 'who' && mode === 'Quick send' && how === 'Contacts' && CONTACTS.map((c) => <Row key={c.a} onClick={() => pickContact(c)} left={<Avatar name={c.n} size={38} />} title={c.n.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase())} sub={`${c.bn} · ${c.a}`} />)}
+        {step === 'who' && mode === 'Quick send' && how === '@ / phone' && <>
+          <Field label="Savvy Bee @tag or phone" value={tag} onChange={setTag} placeholder="@tunde or 0803 000 0000" big={false} hint={tag.length > 3 ? <span style={{ color: 'var(--teal)' }}>✓ Tunde Bakare · Savvy Bee user · instant and free</span> : 'Sends to another Savvy Bee wallet instantly, no fee.'} />
+          <Btn disabled={tag.length < 4} onClick={() => { setBank({ code: '090567', name: 'Savvy Bee' }); setAcct('7812340001'); setHow('Account no.'); }}>Use this person</Btn>
+        </>}
+        {step === 'who' && mode === 'Quick send' && how === 'Account no.' && <>
           <div className="label" style={{ marginBottom: 10 }}>Bank</div>
           <div className="press" onClick={() => setPick(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0 14px', borderBottom: '1px solid var(--border)', marginBottom: 26 }}>
             {bank ? <BankBadge name={bank.name} size={34} /> : <Tile n="bank" tone="grey" size={34} icon={16} radius={9} />}
@@ -106,7 +133,7 @@ export function Transfer() {
         </>}
       </Scroll>
       <Footer>
-        {step === 'who' && <Btn disabled={!name} onClick={() => setStep('amount')}>Continue</Btn>}
+        {step === 'who' && mode === 'Quick send' && <Btn disabled={!name} onClick={() => setStep('amount')}>Continue</Btn>}
         {step === 'amount' && <Btn disabled={!value || tooMuch || overLimit} onClick={() => setStep('review')}>Review</Btn>}
         {step === 'review' && <Btn icon="lock" onClick={() => setApprove(true)}>{c.breachesFloor ? 'Send anyway' : 'Send'} {fmt(value)}</Btn>}
       </Footer>

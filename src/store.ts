@@ -3,7 +3,7 @@ import type { State } from './model';
 import { fresh, demo, STATE_VERSION } from './seed';
 import { chaos } from './rails/mock';
 
-const KEY = 'savvybee.mvp.v3';
+const KEY = 'savvybee.mvp.v4';
 
 function load(): State {
   try {

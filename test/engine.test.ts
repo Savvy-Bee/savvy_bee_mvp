@@ -26,11 +26,11 @@ describe('demo persona matches the website demo', () => {
   it('month spend and budgets', () => {
     const m = monthStats(s, NOW);
     expect(fmt(m.spent)).toBe('₦96,900');
-    expect(fmt(m.under)).toBe('₦12,450');
+    expect(fmt(m.under)).toBe('₦6,100');
     expect(fmt(m.inflow)).toBe('₦320,000');
     expect(fmt(m.saved)).toBe('₦60,000');
     expect(fmt(m.invested)).toBe('₦40,000');
-    expect(m.over.map((r) => r.cat)).toEqual(['Food']);
+    expect(m.over.map((r) => r.cat)).toEqual(['Food delivery']);
     expect(m.byDay.reduce((a, b) => a + b, 0)).toBe(m.spent);
   });
   it('unused subscriptions', () => { expect(fmt(subsSummary(s).unusedMonthly)).toBe('₦7,200'); });
@@ -70,7 +70,7 @@ describe('nahl', () => {
   });
   it('salary answer names food overspend', () => {
     const a = ask('What is eating my salary?', s, NOW);
-    expect(a.parts?.map((p) => p.t).join('')).toMatch(/over on food/);
+    expect(a.parts?.map((p) => p.t).join('')).toMatch(/over on food delivery/);
   });
   it('never gives buy advice', () => { expect(ask('Should I buy more GTCO?', s, NOW).text).toMatch(/don't tell you what to buy/); });
 });

@@ -11,27 +11,27 @@ export function rng(seed: number) {
   };
 }
 
-export type Category = 'Food' | 'Transport' | 'Shopping' | 'Data & airtime' | 'Entertainment' | 'Bills' | 'Subscriptions' | 'Income' | 'Transfers' | 'Savings' | 'Investing' | 'Hive';
+export type Category = 'Food delivery' | 'Transport' | 'Data' | 'Utilities' | 'Entertainment' | 'Shopping' | 'Data & airtime' | 'Food' | 'Bills' | 'Subscriptions' | 'Income' | 'Transfers' | 'Savings' | 'Investing' | 'Hive';
 
 export const BUDGET_RAILS: { cat: Category; limit: number }[] = [
-  { cat: 'Food', limit: 25_000_00 },
-  { cat: 'Transport', limit: 22_000_00 },
-  { cat: 'Shopping', limit: 24_000_00 },
-  { cat: 'Data & airtime', limit: 13_350_00 },
-  { cat: 'Entertainment', limit: 25_000_00 },
+  { cat: 'Food delivery', limit: 20_000_00 },
+  { cat: 'Transport', limit: 15_000_00 },
+  { cat: 'Data', limit: 10_000_00 },
+  { cat: 'Utilities', limit: 50_000_00 },
+  { cat: 'Entertainment', limit: 8_000_00 },
 ];
 
 /** This month's discretionary spend per rail across all accounts (demo persona). Sums to ₦96,900. */
 export const MONTH_SPEND: Record<string, number> = {
-  Food: 30_000_00, Transport: 18_400_00, Shopping: 21_500_00, 'Data & airtime': 9_800_00, Entertainment: 17_200_00,
+  'Food delivery': 25_400_00, Transport: 12_000_00, Data: 8_500_00, Utilities: 45_000_00, Entertainment: 6_000_00,
 };
 
 const MERCHANTS: Record<string, string[]> = {
-  Food: ['Chicken Republic', 'Kilimanjaro', 'Glovo', 'Shoprite', "Domino's Pizza", 'Cafe Neo', 'Mama Cass'],
-  Transport: ['Bolt', 'Uber', 'Rida', 'Total Energies', 'LAMATA Cowry'],
-  Shopping: ['Jumia', 'Ebeano Supermarket', 'Konga', 'Spar', 'Miniso'],
-  'Data & airtime': ['MTN Data', 'Airtel Airtime', 'MTN Airtime'],
-  Entertainment: ['Filmhouse Cinemas', 'Genesis Cinemas', 'Hard Rock Cafe', 'Landmark Beach'],
+  'Food delivery': ['Jumia Foods', 'Chowdeck', 'Glovo', 'Mama Nkechi (USSD)', 'Bolt Food', 'Chicken Republic'],
+  Transport: ['Uber', 'Bolt', 'Rida', 'Total Energies'],
+  Data: ['MTN airtime', 'MTN Data', 'Airtel Data'],
+  Utilities: ['IKEDC prepaid', 'LAWMA', 'Estate water'],
+  Entertainment: ['Filmhouse Cinemas', 'Genesis Cinemas', 'Hard Rock Cafe'],
 };
 
 export interface SynthTxn { id: string; date: string; narration: string; amount: number; type: 'debit' | 'credit'; category: Category }
