@@ -17,7 +17,7 @@ npm run build    # single-file dist/index.html
 | Path | What |
 |---|---|
 | `src/config.ts` | KYC tier limits, wallet partner, fees. Compliance changes go here only. |
-| `src/rails/` | Provider payload types, mocks (Mono, Flutterwave, VTpass), synthetic data |
+| `src/rails/` | Provider payload types, mocks (PayRep wallet, Mono, VTpass), synthetic data |
 | `src/services.ts` | Money flows: link, KYC, wallet creation, inflow webhook, transfer, bills, pots |
 | `src/engine.ts` | Pure maths: positions, safe-to-spend, budgets, heatmap, consequence of a spend |
 | `src/nahl.ts` | Nahl's answers, computed from the engine |
@@ -25,7 +25,7 @@ npm run build    # single-file dist/index.html
 | `src/screens/` | UI |
 | `docs/BACKEND.md` | Backend brief: scope, API contract, money rules, how to connect the app |
 | `server/` | Backend skeleton: Express + Postgres, mocked providers, end-to-end tests |
-| `docs/RAILS.md` | Provider notes (Mono, Flutterwave, VTpass) |
+| `docs/RAILS.md` | Provider notes (PayRep, Mono, VTpass) |
 | `docs/ROUTES.md` | Every demo screen and extrapolated route |
 | `docs/SCREENS-SPEC.md` | Copy and layout notes taken from the demo screenshots |
 

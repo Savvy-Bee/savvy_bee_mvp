@@ -16,10 +16,10 @@ export async function ensureWallet(db: Db, p: Providers, userId: string, ids: { 
   if (has.rows.length || tierOf(u) < 1) return;
   const [firstname = 'Savvy', ...rest] = (u.name || 'Savvy Bee').split(' ');
   const txRef = `sbw_${u.id}`;
-  const va = await p.flw.createVirtualAccount({ email: u.email || `${u.phone}@users.mysavvybee.com`, firstname, lastname: rest.join(' ') || 'Bee', phone: '0' + u.phone.slice(3), bvn: ids.bvn, nin: ids.nin, txRef, narration: `Savvy Bee / ${u.name}` });
+  const va = await p.bank.createVirtualAccount({ email: u.email || `${u.phone}@users.mysavvybee.com`, firstname, lastname: rest.join(' ') || 'Bee', phone: '0' + u.phone.slice(3), bvn: ids.bvn, nin: ids.nin, txRef, narration: `Savvy Bee / ${u.name}` });
   await db.tx(async (q) => {
     await q.query(`INSERT INTO wallets (user_id, account_number, bank_name, account_name, tx_ref, order_ref) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, [u.id, va.accountNumber, va.bankName || WALLET_BANK_NAME, `Savvy Bee / ${u.name || 'You'}`, txRef, va.orderRef]);
-    await insert(q, u.id, { amount: 0, kind: 'opening', category: 'Transfers', status: 'posted', ref: va.flwRef, narration: 'Wallet opened' });
+    await insert(q, u.id, { amount: 0, kind: 'opening', category: 'Transfers', status: 'posted', ref: va.partnerRef, narration: 'Wallet opened' });
     await notify(q, u.id, 'Your account number is ready', `${va.bankName} · ${va.accountNumber}. Anyone can pay you here.`, 'good');
   });
 }

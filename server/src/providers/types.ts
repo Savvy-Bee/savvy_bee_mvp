@@ -29,15 +29,18 @@ export interface Providers {
     address(p: { address: string; documentUrl: string }): Promise<{ status: 'in_review' | 'verified' | 'failed' }>;
   };
 
-  /** Flutterwave: the wallet NUBAN, name enquiry, payouts, inflow verification. */
-  flw: {
-    createVirtualAccount(p: { email: string; firstname: string; lastname: string; phone: string; bvn?: string; nin?: string; txRef: string; narration: string }): Promise<{ accountNumber: string; bankName: string; orderRef: string; flwRef: string }>;
+  /**
+   * The wallet partner: PayRep (docs/MONEY_MODEL.md). Issues each user's NUBAN, does name enquiry and payouts,
+   * and confirms inflows. Flutterwave static accounts implement the same interface as a fallback.
+   */
+  bank: {
+    createVirtualAccount(p: { email: string; firstname: string; lastname: string; phone: string; bvn?: string; nin?: string; txRef: string; narration: string }): Promise<{ accountNumber: string; bankName: string; orderRef: string; partnerRef: string }>;
     banks(): Promise<{ code: string; name: string }[]>;
     resolve(accountNumber: string, bankCode: string): Promise<string>;
     transfer(p: { bankCode: string; accountNumber: string; amount: number; narration: string; reference: string }): Promise<{ id: string; status: 'NEW' | 'PENDING' | 'SUCCESSFUL' | 'FAILED'; message: string }>;
     getTransfer(id: string): Promise<{ status: 'NEW' | 'PENDING' | 'SUCCESSFUL' | 'FAILED'; message: string }>;
     /** Re-fetch an inflow before crediting it. Never trust the webhook body alone. */
-    verifyTransaction(id: string): Promise<{ status: string; amount: number; txRef: string; flwRef: string; currency: string }>;
+    verifyTransaction(id: string): Promise<{ status: string; amount: number; txRef: string; partnerRef: string; currency: string }>;
   };
 
   /** VTpass: airtime, data, electricity, cable. */

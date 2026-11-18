@@ -28,11 +28,11 @@ const view = (t: any) => ({ ref: t.ref, status: t.status, amount: Number(t.amoun
 export function transferRoutes(db: Db, p: Providers) {
   const r = Router();
 
-  r.get('/banks', wrap(async () => ({ banks: await p.flw.banks() })));
+  r.get('/banks', wrap(async () => ({ banks: await p.bank.banks() })));
 
   r.post('/resolve', wrap(async (req) => {
     const b = z.object({ accountNumber: z.string().regex(/^\d{10}$/), bankCode: z.string() }).parse(req.body);
-    return { accountName: await p.flw.resolve(b.accountNumber, b.bankCode) };
+    return { accountName: await p.bank.resolve(b.accountNumber, b.bankCode) };
   }));
 
   r.post('/', wrap(async (req) => once(db, req, async () => {
@@ -50,7 +50,7 @@ export function transferRoutes(db: Db, p: Providers) {
       return ids;
     });
     try {
-      const res = await p.flw.transfer({ bankCode: b.bankCode, accountNumber: b.accountNumber, amount: b.amount, narration: b.narration || 'Savvy Bee transfer', reference: ref });
+      const res = await p.bank.transfer({ bankCode: b.bankCode, accountNumber: b.accountNumber, amount: b.amount, narration: b.narration || 'Savvy Bee transfer', reference: ref });
       await db.query(`UPDATE transfers SET provider_id = $2 WHERE ref = $1`, [ref, res.id]);
       await finishTransfer(db, ref, res.status, res.message);
     } catch {

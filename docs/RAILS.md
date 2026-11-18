@@ -2,11 +2,11 @@
 
 Every provider call goes through `src/rails/mock.ts`. Each mock function returns the provider's own payload shape (typed in `src/rails/types.ts`). To go live, write `src/rails/live.ts` with the same function names, move the calls to the server, and swap the import in `src/services.ts`. Nothing in the screens touches a provider.
 
-Amounts: the app and ledger use **kobo**. Mono sends kobo. Flutterwave and VTpass take and return **naira**. The conversions happen in `services.ts`.
+Amounts: the app and ledger use **kobo**. Mono sends kobo. VTpass (and the Flutterwave fallback) take and return **naira**; PayRep TBC. The conversions happen in `services.ts`.
 
 ## The money model (one rule)
 
-- **Savvy Bee Wallet = the only place money moves.** It's a real NUBAN in the user's name (Flutterwave static virtual account, `is_permanent: true`).
+- **Savvy Bee Wallet = the only place money moves.** It's a real NUBAN in the user's name at PayRep.
 - **Linked banks = view only.** Mono reads balances and transactions. The only way money leaves a linked bank is a user-approved Mono DirectPay debit into the wallet.
 - **Capsules are ledger pots inside the wallet balance.** Moving to a capsule is an internal ledger entry; no money leaves the partner account.
 - **Holds before provider calls.** Transfers and bills write a `held` debit first, then `posted` on success or `released` on failure or reversal. Never refund on a timeout: requery first.
@@ -24,13 +24,16 @@ Amounts: the app and ledger use **kobo**. Mono sends kobo. Flutterwave and VTpas
 
 Categorisation is on our side (`category` on each Txn). Mono also sells it at ₦100 per call.
 
-## 2. Account numbers: Flutterwave static virtual account
+## 2. Account numbers: PayRep (Flutterwave as fallback)
+
+**PayRep is the banking partner** (`docs/MONEY_MODEL.md`). Its API is not public yet, so the browser mock below and the server's fallback client are Flutterwave-shaped. When PayRep's docs arrive, the server's `payrepBank` client gets wired; the payload shapes in `src/rails/types.ts` are placeholders for it.
+
 
 - Created in `ensureWallet()` the first time BVN **or** NIN is verified (CBN Tier 1 needs one of them).
 - Live: `POST /v3/virtual-account-numbers` with `bvn` or `nin`, `is_permanent: true`, `tx_ref: sbw_<userId>`.
 - Inflows: `handleInflowWebhook()` mirrors the server handler: match `tx_ref`, dedupe on `flw_ref`, enforce the tier balance cap, credit the ledger. Live, verify the `verif-hash` header and re-fetch the transaction before crediting.
 - Transfers out: name enquiry (`POST /v3/accounts/resolve`), then `POST /v3/transfers`. Fee table in `config.ts` is assumed.
-- Partner bank name (`Flutterwave MFB`) is an assumption in `config.ts` until the issuing partner is signed.
+- Partner bank name (`PayRep MFB`) and its bank code are assumptions in `config.ts` until PayRep confirms them.
 
 ## 3. KYC: Mono Lookup + tiers
 

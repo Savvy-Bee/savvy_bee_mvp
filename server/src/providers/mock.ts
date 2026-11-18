@@ -59,9 +59,9 @@ export function mockProviders(): Providers {
       },
       async address() { return { status: 'in_review' }; },
     },
-    flw: {
+    bank: {
       async createVirtualAccount() {
-        return { accountNumber: '78' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), bankName: 'Flutterwave MFB', orderRef: rid('URF'), flwRef: rid('FLW') };
+        return { accountNumber: '78' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), bankName: 'PayRep MFB', orderRef: rid('URF'), partnerRef: rid('FLW') };
       },
       async banks() { return Object.entries(BANKS).map(([code, b]) => ({ code, name: b.name })); },
       async resolve(acct, bank) {
@@ -75,7 +75,7 @@ export function mockProviders(): Providers {
       },
       async getTransfer() { return { status: 'SUCCESSFUL', message: 'Transaction was successful' }; },
       async verifyTransaction(id) {
-        // Mock trusts the body the test sent; live re-fetches from Flutterwave.
+        // Mock trusts the body the test sent; live re-fetches from the partner.
         const v = mockInflows.get(id);
         if (!v) throw new ProviderError('not_found', 'Unknown transaction');
         return v;
@@ -103,4 +103,4 @@ export function mockProviders(): Providers {
 }
 
 /** Test hook: register an inflow so verifyTransaction can find it, as Flutterwave would. */
-export const mockInflows = new Map<string, { status: string; amount: number; txRef: string; flwRef: string; currency: string }>();
+export const mockInflows = new Map<string, { status: string; amount: number; txRef: string; partnerRef: string; currency: string }>();

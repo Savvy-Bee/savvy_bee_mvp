@@ -1,6 +1,8 @@
 # Savvy Bee backend: brief for the backend developer
 
-**Your job:** build the backend infrastructure and the APIs behind the app in this repo. The app (frontend) is done for the MVP and runs today on mocked data in the browser. You are replacing those mocks with a real server, a real database and the real provider integrations (Mono, Flutterwave, VTpass).
+**Your job:** build the backend infrastructure and the APIs behind the app in this repo. The app (frontend) is done for the MVP and runs today on mocked data in the browser. You are replacing those mocks with a real server, a real database and the real provider integrations: **PayRep** (our banking partner: wallet accounts and transfers), **Mono** (bank linking and KYC) and **VTpass** (bills).
+
+**Read `docs/MONEY_MODEL.md` too.** It is the agreed money model: each user has one real account at PayRep, and our ledger splits it into an available balance and one pot per savings goal.
 
 You are not starting from zero. `server/` is a working skeleton: Express + TypeScript + Postgres, every core endpoint implemented against mocked providers, 15 end-to-end tests passing. Your work is to harden it, wire the live providers, deploy it, and connect the app to it.
 
@@ -25,7 +27,8 @@ savvy-bee/
     test/flow.test.ts   End-to-end tests: signup, KYC, inflow webhook, transfers, bills, goals, banks, invest.
   docs/
     BACKEND.md          This file.
-    RAILS.md            Provider-by-provider notes (Mono, Flutterwave, VTpass), tiers, ledger rules.
+    RAILS.md            Provider-by-provider notes (PayRep, Mono, VTpass), tiers, ledger rules.
+    MONEY_MODEL.md      Where every naira lives: PayRep account, ledger pots, circle escrow.
     ROUTES.md           Every app screen and its route name.
 ```
 
@@ -44,17 +47,21 @@ Mock behaviour you can drive: OTP and BVN OTP are always `123456`; a transfer na
 
 ## 3. Scope and order of work
 
-Do these in order. Each one ends with something the app can use.
+Do these in order. Each one ends with something the app can use. Dates come from the launch plan (web app launches Thu 3 Dec).
 
-| # | Milestone | Done when |
-|---|---|---|
-| 1 | **Infrastructure** | Postgres (managed), API deployed to staging with HTTPS, secrets in a secret manager (not `.env` files), logs + error alerts, CI running `npm test` and typecheck on every push. |
-| 2 | **Auth + KYC live** | Real SMS OTP (Termii or similar). Mono Lookup BVN + NIN live in sandbox. A new user reaches Tier 1 and gets a real Flutterwave sandbox NUBAN. |
-| 3 | **Wallet live** | Flutterwave inflow webhook verified (`verif-hash` + re-fetch), credited once, tier cap enforced. Transfers out live with `transfer.completed` webhook. |
-| 4 | **Bills live** | VTpass sandbox: airtime, data, electricity (token), cable. Requery job running on a real scheduler. |
-| 5 | **Banks live** | Mono Connect widget in the app, `/link/complete` exchange, sync, reauth webhook, DirectPay top up. |
-| 6 | **App on the API** | `services.ts` calls the API instead of mocks (section 7). Mock mode stays available for demos. |
-| 7 | **Hardening** | Rate limits on `/v1/auth/*` and money endpoints, reconciliation job, audit log, ops view for stuck holds and capped inflows. |
+| # | Milestone | Done when | Needed by |
+|---|---|---|---|
+| 1 | **Infrastructure** | Postgres (managed), API deployed to staging with HTTPS, secrets in a secret manager (not `.env` files), logs + error alerts, CI running `npm test` and typecheck on every push. | **Fri 20 Nov** (staging live) |
+| 2 | **Auth + KYC live** | Real SMS OTP (Termii or similar). Mono Lookup BVN + NIN live in sandbox. A new user reaches Tier 1 and gets a real PayRep sandbox account number. | **Wed 25 Nov** (staging demo) |
+| 3 | **Wallet live (PayRep)** | `providers/live.ts` `payrepBank` wired to PayRep's API. Inflow webhook verified and re-fetched, credited once, tier cap enforced. Transfers out live, settled by PayRep's transfer webhook. | **Wed 25 Nov** (staging demo needs a PayRep account) |
+| 4 | **Bills live** | VTpass sandbox: airtime, data, electricity (token), cable. Requery job running on a real scheduler. | Fri 27 Nov (feature freeze) |
+| 5 | **Banks live** | Mono Connect widget in the app, `/link/complete` exchange, sync, reauth webhook, DirectPay top up. | **Wed 25 Nov** (staging demo needs a Mono link) |
+| 6 | **App on the API** | `services.ts` calls the API instead of mocks (section 7). Mock mode stays available for demos. | Fri 27 Nov (feature freeze) |
+| 7 | **Hardening** | Rate limits on `/v1/auth/*` and money endpoints, reconciliation job, audit log, ops view for stuck holds and capped inflows. | Mon 30 Nov (private beta) |
+
+**PayRep is the critical path.** Its API is not public, so milestone 3 cannot start until PayRep sends API docs and sandbox keys. Chase that on day one. If they have not arrived by Mon 23 Nov, the 25 Nov demo runs the wallet on mocks (or on the Flutterwave fallback, `WALLET_PARTNER=flutterwave`), and that is a call for Obum and the CEO, not something to decide quietly.
+
+**Sending money needs a second pair of eyes.** Anything that moves real money out (PayRep payouts) gets reviewed by an experienced backend engineer before it is switched on for users. If that review cannot happen before launch, launch with receiving, viewing, bank linking and Nahl only, and switch sending on later.
 
 Out of scope for now (frontend stays mocked, see section 9): Hive / savings circles, the Invest broker, Nahl as an LLM.
 
@@ -65,9 +72,9 @@ What the skeleton uses, and what is still your call:
 | Piece | Skeleton | Your decision |
 |---|---|---|
 | Runtime | Node 20+, TypeScript, Express 4, zod | Keep, or move to Fastify/Nest if you prefer. Keep the route contract. |
-| Database | Postgres (`pg`), PGlite for local/tests | Managed Postgres: Supabase, Neon, RDS or Render. Daily backups + point-in-time recovery are a must (it holds a ledger). |
+| Database | Postgres (`pg`, plain SQL), PGlite for local/tests | The team chose **Supabase** (Postgres) for hosting. Daily backups + point-in-time recovery are a must (it holds a ledger). The team also chose **Sequelize** earlier; the skeleton uses plain SQL. Either is fine, but agree it with Obum before converting. |
 | Jobs | `setInterval` in-process | Must run once across instances: pg-boss (no Redis) or a cron worker. |
-| Hosting | none | Render, Fly.io, Railway or AWS. Keep it simple. Lagos-adjacent region if available (Flutterwave and Mono are in Nigeria; latency matters for webhooks). |
+| Hosting | none | Render, Fly.io, Railway or AWS. Keep it simple. Region close to Lagos if available (PayRep, Mono and VTpass are in Nigeria; latency matters for webhooks). |
 | Secrets | `.env` | Platform secret store. Provider keys never in the repo. |
 | Monitoring | `console.error` | Sentry (or similar) + uptime check on `/health`. Alert on 5xx and on any hold older than 1 hour. |
 | Files | none | Address proof upload (Tier 3): S3-compatible bucket, signed upload URL, pass the URL to `/v1/kyc/address`. |
@@ -76,13 +83,13 @@ Compliance notes you must respect: BVN and NIN are encrypted at rest (`PII_KEY`,
 
 ## 5. Money rules (do not break these)
 
-1. **Kobo everywhere.** BIGINT in Postgres, integers in JSON. Flutterwave and VTpass take naira: convert only inside `providers/live.ts`.
-2. **The Savvy Bee Wallet is the only account money moves in.** Linked banks are read-only. The only money that leaves a linked bank is a user-approved Mono DirectPay debit into the wallet.
+1. **Kobo everywhere.** BIGINT in Postgres, integers in JSON. If PayRep or VTpass want naira, convert only inside `providers/live.ts`.
+2. **The Savvy Bee Wallet (the user's PayRep account) is the only account money moves in.** Savings goals are pots in our ledger inside that account, not separate bank accounts (see `MONEY_MODEL.md`). Linked banks are read-only. The only money that leaves a linked bank is a user-approved Mono DirectPay debit into the wallet.
 3. **The ledger is append-only.** Balance = sum of `posted` + `held` entries. You change an entry's status, never its amount. Corrections are new entries (`kind = 'reversal'`).
 4. **Hold before you call a provider.** Transfers and bills write a `held` debit inside a transaction that locks the wallet row (`SELECT ... FOR UPDATE`), then call the provider, then `posted` on success or `released` on failure.
 5. **Never refund on a timeout.** If the provider call errors or times out, the hold stays and the job requeries. Only a definite failure releases money.
 6. **Idempotency at both ends.** The app sends an `Idempotency-Key` on every money-moving POST. Webhooks are stored in `webhook_events` keyed by provider event id, and ledger entries are unique on `(user_id, ref)`, so a repeated webhook can never credit twice.
-7. **Never trust a webhook body.** Flutterwave: check `verif-hash`, then re-fetch the transaction by id. VTpass callbacks are unsigned: requery and apply the requery result.
+7. **Never trust a webhook body.** PayRep: check the signature, then re-fetch the transaction by id (`verifyTransaction`). VTpass callbacks are unsigned: requery and apply the requery result.
 8. **CBN tier limits** (in `config.ts`, keep in sync with the app's `src/config.ts`):
 
 | Tier | Needs | Send per day | Max balance |
@@ -151,7 +158,7 @@ Codes in use: `invalid`, `unauthenticated`, `otp_wrong`, `otp_expired`, `otp_loc
 | POST | `/banks/:id/reauth` | | `{ url }` |
 | DELETE | `/banks/:id` | | `{ ok }` |
 
-### Transfers (Flutterwave)
+### Transfers (PayRep)
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/transfers/banks` | | `{ banks[] }` |
@@ -191,7 +198,8 @@ Codes in use: `invalid`, `unauthenticated`, `otp_wrong`, `otp_expired`, `otp_loc
 ### Webhooks (no user auth)
 | Path | Verified by | Handles |
 |---|---|---|
-| `/webhooks/flutterwave` | `verif-hash` header = `FLW_SECRET_HASH`, then re-fetch | `charge.completed` (wallet inflow), `transfer.completed` |
+| `/webhooks/payrep` | signature header (name and scheme TBC with PayRep), then re-fetch | wallet inflows, transfer results. Event shape is ASSUMED: only `parsePayrep()` in `routes/webhooks.ts` should change when the real format arrives. |
+| `/webhooks/flutterwave` | `verif-hash` header = `FLW_SECRET_HASH`, then re-fetch | Fallback partner only: `charge.completed`, `transfer.completed` |
 | `/webhooks/mono` | `mono-webhook-secret` header | `account_updated`, `reauthorisation_required`, `account_reauthorized`, DirectPay success |
 | `/webhooks/vtpass` | unsigned: requery before applying | transaction updates |
 
@@ -206,7 +214,7 @@ Every money flow in the app lives in `src/services.ts`. Each function maps to on
 | `verifyNin` | `POST /kyc/nin` |
 | `submitAddress` | upload, then `POST /kyc/address` |
 | `ensureWallet` | server-side only (happens inside KYC) |
-| `handleInflowWebhook`, `simulateInflow` | server-side only (`/webhooks/flutterwave`) |
+| `handleInflowWebhook`, `simulateInflow` | server-side only (`/webhooks/payrep`) |
 | `fundFromBank` | `POST /wallet/fund` |
 | `linkBank` | `POST /banks/link/start` → Mono widget → `/banks/link/complete` |
 | `syncBank`, `unlinkBank` | `POST /banks/:id/sync`, `DELETE /banks/:id` |
@@ -231,12 +239,20 @@ Full schema in `server/db/schema.sql`. Tables:
 Be clear with the team on these; none of them should block milestones 1 to 6.
 
 - **Live provider clients are unverified.** `providers/live.ts` is written from the providers' public docs. Run every call against sandbox keys and fix paths and fields before `PROVIDERS=live`.
-- **Wallet partner.** `Flutterwave MFB` as the issuing bank name is an assumption until the partner is signed. Fee table in `config.ts` is assumed.
+- **PayRep integration is not wired.** `payrepBank` in `providers/live.ts` throws until PayRep's API is known. Mock mode and the Flutterwave fallback both work today. Questions to put to PayRep on the first call:
+  1. API docs, sandbox keys and a named technical contact.
+  2. Account opening: can we open a customer account by API with BVN or NIN (CBN Tier 1)? Is the account in the customer's name? How long does it take?
+  3. Inflows: what webhook do you send when money lands, how is it signed, and can we re-fetch a transaction by id?
+  4. Transfers out (NIP): can we pass our own reference for idempotency? What statuses come back, and is there a transfer webhook? Fees per band?
+  5. Tier limits: do you enforce CBN daily and balance limits yourselves, or do we? What happens to an inflow over the cap?
+  6. Sub-accounts or virtual accounts under one customer (for locked goals) and escrow accounts for circles (see `MONEY_MODEL.md`).
+  7. Statements or a settlement report we can reconcile against daily.
+- **Fees and display name.** The transfer fee table and `PayRep MFB` as the bank name senders see are assumptions until PayRep confirms.
 - **Returning capped inflows** to sender is manual for now.
 - **Subscription detection** (recurring debits from linked banks) is not written; the table and endpoints exist.
 - **Invest:** no broker or fund manager signed. Orders fill instantly at the quoted price. Prices and the stock/fund catalogue come from `src/data/demo.ts` in the app today; a market data source is needed.
 - **Hive / savings circles / co-own:** not in the backend. Pooled money needs a custody arrangement (trustee or partner account) before any of it can be real. App screens stay on mock data.
 - **Nahl:** answers are deterministic rules in `src/nahl.ts`. An LLM endpoint (`POST /v1/nahl/ask`) that reads the user's data server-side is a later milestone.
 - **Ops tooling:** a minimal admin view for stuck holds, capped inflows and KYC reviews.
-- **Reconciliation:** a daily job comparing the ledger with Flutterwave's settlement report.
+- **Reconciliation:** a daily job comparing the ledger with PayRep's statement: each user's PayRep balance must equal their wallet plus their goal pots (`MONEY_MODEL.md` rule 1).
 - **Device binding / session revocation:** tokens are 30-day JWTs with no revocation list yet.

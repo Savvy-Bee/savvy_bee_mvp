@@ -13,9 +13,9 @@ let key = 0; const idem = () => ({ ...H(), 'idempotency-key': `k${++key}` });
 
 beforeAll(async () => { db = await connect(''); app = createApp(db, p); });
 
-const inflow = async (flwId: number, naira: number, txRef: string) => {
-  mockInflows.set(String(flwId), { status: 'successful', amount: naira * 100, txRef, flwRef: `FLW-${flwId}`, currency: 'NGN' });
-  return request(app).post('/webhooks/flutterwave').send({ event: 'charge.completed', data: { id: flwId, tx_ref: txRef, flw_ref: `FLW-${flwId}`, amount: naira, currency: 'NGN', status: 'successful', meta: { originatorname: 'TUNDE BAKARE', bankname: 'Access Bank' } } });
+const inflow = async (partnerId: number, naira: number, txRef: string) => {
+  mockInflows.set(String(partnerId), { status: 'successful', amount: naira * 100, txRef, partnerRef: `PRP-${partnerId}`, currency: 'NGN' });
+  return request(app).post('/webhooks/payrep').send({ event: 'inflow', data: { id: partnerId, accountNumber: '7800000000', amount: naira, senderName: 'TUNDE BAKARE', senderBank: 'Access Bank' } });
 };
 
 describe('Savvy Bee API', () => {
@@ -138,6 +138,18 @@ describe('Savvy Bee API', () => {
     const s = await request(app).post('/v1/invest/orders').set(H()).send({ side: 'sell', ticker: 'FGNBOND', name: 'FGN Bond Fund', kind: 'fund', price: 100_00, units: 40, pin: '4826' });
     expect(s.body.filled.amount).toBe(4_000_00);
     expect((await request(app).get('/v1/invest/holdings').set(H())).body.holdings[0].units).toBe(60);
+  });
+
+  it('still accepts the Flutterwave fallback webhook', async () => {
+    mockInflows.set('2001', { status: 'successful', amount: 1_000_00, txRef, partnerRef: 'FLW-2001', currency: 'NGN' });
+    const r = await request(app).post('/webhooks/flutterwave').send({ event: 'charge.completed', data: { id: 2001, meta: { originatorname: 'ADA EZE' } } });
+    expect(r.body.result).toBe('credited');
+  });
+
+  it('settles a transfer from a PayRep transfer event', async () => {
+    const t = (await db.query(`SELECT ref FROM transfers ORDER BY created_at LIMIT 1`)).rows[0];
+    const r = await request(app).post('/webhooks/payrep').send({ event: 'transfer', data: { id: 'x1', reference: t.ref, status: 'SUCCESSFUL' } });
+    expect(r.body.ok).toBe(true);
   });
 
   it('writes notifications and the settle job runs clean', async () => {

@@ -17,12 +17,13 @@ export const TIERS: Record<Tier, { name: string; dailyLimit: number; maxBalance:
 };
 
 /** Who issues the Savvy Bee Wallet NUBAN. ASSUMED until the partner is signed. */
-export const WALLET_PARTNER = { provider: 'flutterwave', bankName: 'Flutterwave MFB', bankCode: '090567' };
+/** PayRep issues the wallet account (see docs/MONEY_MODEL.md). bankCode ASSUMED until PayRep confirms its NIP code. */
+export const WALLET_PARTNER = { provider: 'payrep', bankName: 'PayRep MFB', bankCode: '090567' };
 
 export const PROVIDERS = {
   bankLink: 'mono-connect-v2',
   kyc: 'mono-lookup',
-  wallet: 'flutterwave-static-va',
+  wallet: 'payrep',
   bills: 'vtpass',
   billsFallback: 'flutterwave-bills',
 };

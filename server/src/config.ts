@@ -5,8 +5,11 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'dev-only-secret',
   piiKey: process.env.PII_KEY ?? '',
   providers: (process.env.PROVIDERS ?? 'mock') as 'mock' | 'live',
+  /** Which partner issues wallets when PROVIDERS=live. PayRep is the plan; Flutterwave is the fallback. */
+  walletPartner: (process.env.WALLET_PARTNER ?? 'payrep') as 'payrep' | 'flutterwave',
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   mono: { secret: process.env.MONO_SECRET_KEY ?? '', webhookSecret: process.env.MONO_WEBHOOK_SECRET ?? '' },
+  payrep: { base: process.env.PAYREP_BASE_URL ?? '', apiKey: process.env.PAYREP_API_KEY ?? '', secret: process.env.PAYREP_SECRET_KEY ?? '', webhookSecret: process.env.PAYREP_WEBHOOK_SECRET ?? '' },
   flw: { secret: process.env.FLW_SECRET_KEY ?? '', hash: process.env.FLW_SECRET_HASH ?? '' },
   vtpass: { base: process.env.VTPASS_BASE_URL ?? 'https://sandbox.vtpass.com/api', apiKey: process.env.VTPASS_API_KEY ?? '', secretKey: process.env.VTPASS_SECRET_KEY ?? '', publicKey: process.env.VTPASS_PUBLIC_KEY ?? '' },
   termii: process.env.TERMII_API_KEY ?? '',
@@ -21,11 +24,11 @@ export const TIERS: Record<Tier, { name: string; dailyLimit: number; maxBalance:
   3: { name: 'Tier 3', dailyLimit: 5_000_000_00, maxBalance: null },
 };
 
-/** ASSUMED fee table until the Flutterwave pricing is confirmed. Kobo. */
+/** ASSUMED fee table until PayRep's NIP pricing is confirmed. Kobo. */
 export const TRANSFER_FEE = (amount: number) => (amount <= 5_000_00 ? 10_00 : amount <= 50_000_00 ? 25_00 : 50_00);
 
-/** ASSUMED until the issuing partner is signed. */
-export const WALLET_BANK_NAME = 'Flutterwave MFB';
+/** ASSUMED display name until PayRep confirms how accounts appear to senders. */
+export const WALLET_BANK_NAME = 'PayRep MFB';
 
 export const OTP_TTL_MIN = 10;
 export const OTP_MAX_ATTEMPTS = 5;

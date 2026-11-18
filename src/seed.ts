@@ -38,7 +38,7 @@ export function demo(now = new Date()): State {
   const s = fresh();
   s.stage = 'app';
   s.user = { phone: '8030000000', email: 'ope@ogundipe.ng', emailConfirmed: true, name: 'Ope Ogundipe', dob: '12/04/1996', address: '14 Adeola Odeku St, Victoria Island', addressFile: 'GTBank-statement.pdf', addressStatus: 'verified', bvn: '22•••••8901', nin: '•••••••8901', faceId: true, floor: naira(45_000), floorSet: true, pin: '1234' };
-  s.wallet = { accountNumber: '7812344291', bankName: 'Flutterwave MFB', accountName: 'Savvy Bee / Ope Ogundipe', orderRef: 'URF_demo', txRef: 'sbw_demo', createdAt: at(now, 1) };
+  s.wallet = { accountNumber: '7812344291', bankName: 'PayRep MFB', accountName: 'Savvy Bee / Ope Ogundipe', orderRef: 'URF_demo', txRef: 'sbw_demo', createdAt: at(now, 1) };
   s.accounts = ['058', '50211', '999992'].map((c) => linkedFromSynth(c, now));
 
   // Wallet ledger: this month's activity, then an opening balance that lands the wallet on ₦847,200.

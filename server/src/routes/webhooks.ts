@@ -16,15 +16,15 @@ async function record(db: Db, provider: string, eventId: string, payload: unknow
 }
 const done = (db: Db, provider: string, eventId: string, result: string) => db.query(`UPDATE webhook_events SET processed = TRUE, result = $3 WHERE provider = $1 AND event_id = $2`, [provider, eventId, result]);
 
-/** Money into the user's NUBAN. Verify with Flutterwave, match tx_ref, enforce the tier cap, credit once. */
-export async function creditInflow(db: Db, p: Providers, flwId: string): Promise<string> {
-  const v = await p.flw.verifyTransaction(flwId);
+/** Money into the user's NUBAN. Re-fetch from the wallet partner, match tx_ref, enforce the tier cap, credit once. */
+export async function creditInflow(db: Db, p: Providers, partnerId: string): Promise<string> {
+  const v = await p.bank.verifyTransaction(partnerId);
   if (v.status !== 'successful' || v.currency !== 'NGN') return 'not_successful';
   const w = (await db.query(`SELECT * FROM wallets WHERE tx_ref = $1`, [v.txRef])).rows[0];
   if (!w) return 'unknown_account';
   const u = (await db.query<UserRow>(`SELECT * FROM users WHERE id = $1`, [w.user_id])).rows[0];
   return db.tx(async (q) => {
-    const seen = await q.query(`SELECT 1 FROM ledger_entries WHERE user_id = $1 AND ref = $2`, [u.id, v.flwRef]);
+    const seen = await q.query(`SELECT 1 FROM ledger_entries WHERE user_id = $1 AND ref = $2`, [u.id, v.partnerRef]);
     if (seen.rows.length) return 'duplicate';
     const l = await limits(q, u);
     if (l.capRoom !== null && v.amount > l.capRoom) {
@@ -32,9 +32,11 @@ export async function creditInflow(db: Db, p: Providers, flwId: string): Promise
       await notify(q, u.id, 'A payment was returned', `${naira(v.amount)} would take you past the ${l.tierName} balance cap. Verify more ID to raise it.`, 'warn');
       return 'balance_cap_return_to_sender';
     }
-    const meta = (await q.query(`SELECT payload FROM webhook_events WHERE provider = 'flutterwave' AND event_id = $1`, [`charge_${flwId}`])).rows[0]?.payload?.data?.meta;
-    const from = meta?.originatorname ? titleCase(meta.originatorname) : 'Bank transfer';
-    await insert(q, u.id, { amount: v.amount, kind: 'inflow', category: 'Income', status: 'posted', ref: v.flwRef, narration: `From ${from}`, counterparty: meta?.bankname ?? null });
+    const payload = (await q.query(`SELECT payload FROM webhook_events WHERE event_id = $1 OR event_id = $2`, [`charge_${partnerId}`, `inflow_${partnerId}`])).rows[0]?.payload?.data;
+    const meta = payload?.meta ?? payload;
+    const sender = meta?.originatorname ?? meta?.senderName;
+    const from = sender ? titleCase(sender) : 'Bank transfer';
+    await insert(q, u.id, { amount: v.amount, kind: 'inflow', category: 'Income', status: 'posted', ref: v.partnerRef, narration: `From ${from}`, counterparty: meta?.bankname ?? null });
     await notify(q, u.id, 'Money in', `${naira(v.amount)} from ${from} landed in your wallet.`, 'good');
     return 'credited';
   });
@@ -65,6 +67,24 @@ export function webhookRoutes(db: Db, p: Providers) {
       return { ok: true };
     }
     return { ok: true, result: 'ignored' };
+  }));
+
+  /**
+   * PayRep. ASSUMED event shape until PayRep's webhook docs arrive; only parsePayrep() should need to change:
+   *   { event: 'inflow',   data: { id, accountNumber, amount, senderName, senderBank } }
+   *   { event: 'transfer', data: { id, reference, status: 'SUCCESSFUL' | 'FAILED', message } }
+   */
+  r.post('/payrep', wrap(async (req) => {
+    need(req, 'x-payrep-signature', env.payrep.webhookSecret);
+    const ev = parsePayrep(req.body);
+    if (!ev) return { ok: true, result: 'ignored' };
+    const eid = `${ev.kind}_${ev.id}${ev.kind === 'transfer' ? '_' + ev.status : ''}`;
+    if (!(await record(db, 'payrep', eid, req.body))) return { ok: true, result: 'duplicate' };
+    let result: string;
+    if (ev.kind === 'inflow') result = await creditInflow(db, p, ev.id);
+    else { await finishTransfer(db, ev.reference, ev.status, ev.message); result = ev.status; }
+    await done(db, 'payrep', eid, result);
+    return { ok: true, result };
   }));
 
   r.post('/mono', wrap(async (req) => {
@@ -104,4 +124,13 @@ export function webhookRoutes(db: Db, p: Providers) {
   }));
 
   return r;
+}
+
+type PayrepEvent = { kind: 'inflow'; id: string } | { kind: 'transfer'; id: string; reference: string; status: 'SUCCESSFUL' | 'FAILED'; message: string };
+/** Map PayRep's webhook body to our events. Rewrite this one function when PayRep's real format is known. */
+function parsePayrep(body: any): PayrepEvent | null {
+  const d = body?.data ?? {};
+  if (body?.event === 'inflow' && d.id) return { kind: 'inflow', id: String(d.id) };
+  if (body?.event === 'transfer' && d.reference) return { kind: 'transfer', id: String(d.id ?? d.reference), reference: d.reference, status: d.status === 'SUCCESSFUL' ? 'SUCCESSFUL' : 'FAILED', message: d.message ?? '' };
+  return null;
 }

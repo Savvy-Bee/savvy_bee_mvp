@@ -73,7 +73,7 @@ function DemoInflow() {
   return (
     <Card style={{ marginTop: 14, background: 'var(--input)', boxShadow: 'none' }}>
       <div className="label" style={{ marginBottom: 8 }}>Demo control · simulate a payment in</div>
-      <div style={{ fontSize: 13, color: 'var(--ink2)', lineHeight: 1.5, marginBottom: 12 }}>Fires the same webhook Flutterwave sends when someone pays your NUBAN. Tier caps apply: {TIERS[tierOf(s.user)].name} can hold {capRoom(s) === Infinity ? 'any amount' : `${fmt(capRoom(s))} more`}.</div>
+      <div style={{ fontSize: 13, color: 'var(--ink2)', lineHeight: 1.5, marginBottom: 12 }}>Fires the same webhook PayRep sends when someone pays your NUBAN. Tier caps apply: {TIERS[tierOf(s.user)].name} can hold {capRoom(s) === Infinity ? 'any amount' : `${fmt(capRoom(s))} more`}.</div>
       <div style={{ display: 'flex', gap: 10 }}>
         <input value={Number(amt.replace(/\D/g, '') || 0).toLocaleString('en-NG')} inputMode="numeric" onChange={(e) => setAmt(e.target.value.replace(/\D/g, ''))} className="mono" style={{ flex: 1, height: 46, borderRadius: 12, border: 'none', background: 'var(--card)', padding: '0 14px', fontSize: 16, color: 'var(--ink)', outline: 'none' }} />
         <Btn style={{ width: 120, height: 46 }} onClick={() => { const r = simulateInflow(Number(amt)); toast(r.ok ? `₦${Number(amt).toLocaleString('en-NG')} received` : r.reason === 'balance_cap' ? 'Returned: over your balance cap' : 'Failed'); }}>Send in</Btn>

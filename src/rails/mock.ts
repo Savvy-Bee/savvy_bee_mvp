@@ -234,5 +234,5 @@ export const NG_BANKS = [
   { code: '058', name: 'GTBank' }, { code: '044', name: 'Access Bank' }, { code: '057', name: 'Zenith Bank' }, { code: '011', name: 'First Bank' },
   { code: '033', name: 'UBA' }, { code: '50211', name: 'Kuda' }, { code: '999992', name: 'OPay' }, { code: '50515', name: 'Moniepoint' },
   { code: '999991', name: 'PalmPay' }, { code: '035', name: 'Wema Bank' }, { code: '232', name: 'Sterling Bank' }, { code: '070', name: 'Fidelity Bank' },
-  { code: '214', name: 'FCMB' }, { code: '221', name: 'Stanbic IBTC' }, { code: '090567', name: 'Flutterwave MFB' },
+  { code: '214', name: 'FCMB' }, { code: '221', name: 'Stanbic IBTC' }, { code: '090567', name: 'PayRep MFB' },
 ];

@@ -18,7 +18,7 @@ export async function settlePending(db: Db, p: Providers) {
   // Transfers: ask Flutterwave about anything still pending after 2 minutes (the webhook usually beats us).
   const trs = (await db.query(`SELECT * FROM transfers WHERE status = 'pending' AND provider_id IS NOT NULL AND created_at < now() - interval '2 minutes'`)).rows;
   for (const t of trs) {
-    try { const s = await p.flw.getTransfer(t.provider_id); await finishTransfer(db, t.ref, s.status, s.message); } catch { /* next run */ }
+    try { const s = await p.bank.getTransfer(t.provider_id); await finishTransfer(db, t.ref, s.status, s.message); } catch { /* next run */ }
   }
   return { bills: bills.length, transfers: trs.length };
 }
