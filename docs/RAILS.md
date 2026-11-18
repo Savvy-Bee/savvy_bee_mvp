@@ -61,12 +61,11 @@ Figures from the CBN tiered KYC framework. Secondary sources disagree, so the bi
 
 ## Demo controls
 
-- **Screens** menu: jump to any screen, load the demo persona, start as a new user.
-- **Chaos**: roughly a third of rail calls fail the way real ones do (bank timeouts, reauth, pending bills, reversals, declined debits).
-- **Request money** screen: simulate a payment into the NUBAN through the real webhook handler.
+- **"I already have an account"** on the welcome screen loads the demo persona.
+- **Request money** screen: simulate a payment into the NUBAN through the same webhook handler logic the server uses.
 
-## Not built yet
+## Backend status
 
-- No server. State lives in the browser (`localStorage`) so the flows can be clicked through. The ledger, webhook handlers and idempotency need to move to the backend first.
-- Circles escrow, invest orders, savings rules execution and the LLM layer for Nahl (today Nahl is deterministic maths in `src/nahl.ts`).
-- PIN set-up (demo PIN is 1234).
+- The server lives in `server/` and is described in `docs/BACKEND.md`: ledger, webhooks, idempotency, transfers, bills, goals and bank linking are implemented there against mocked providers, with end-to-end tests. `server/src/providers/live.ts` holds the live clients for the calls above, not yet run against sandbox.
+- The app still runs on the browser mocks until `services.ts` is switched to the API (BACKEND.md section 7).
+- Not built anywhere yet: circles escrow, a real invest broker, savings rules execution, and the LLM layer for Nahl (today deterministic maths in `src/nahl.ts`).
