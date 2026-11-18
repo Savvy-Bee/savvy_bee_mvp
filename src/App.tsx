@@ -2,9 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { store, useApp } from './store';
 import { NavCtx, type Nav, type Route, type Tab } from './nav';
 import { Icon, BeeMark } from './ui/icons';
-import { useWide } from './ui/layout';
-import { initials, tierOf } from './engine';
-import { TIERS } from './config';
+import { useWide, useNahlOpen, setNahlOpen } from './ui/layout';
+import { initials } from './engine';
 import { Toaster } from './ui/kit';
 import { Welcome, Intro, Phone as PhoneStep, Otp, Unlock, Setup, Armed } from './screens/onboarding';
 import { Home } from './screens/home';
@@ -59,66 +58,71 @@ function AppShell() {
   );
 }
 
-// ---------- desktop web shell (>= 1024px): sidebar, main column, Nahl panel ----------
-const SHORTCUTS: [string, string, string, Tab][] = [
-  ['activity', 'Activity', 'list', 'home'], ['moneyGraph', 'Money graph', 'grid', 'home'], ['bills', 'Bills', 'bolt', 'spend'],
-  ['budgets', 'Budgets', 'target', 'spend'], ['scenarios', 'Scenarios', 'bulb', 'home'], ['forecast', 'Forecast', 'calendar', 'home'],
-];
+// ---------- desktop web shell (>= 1024px): sidebar, header, main, Nahl drawer ----------
+const TOOLS: [string, string, string][] = [['moneyGraph', 'Money graph', 'grid'], ['scenarios', 'Scenarios', 'bulb'], ['forecast', 'Forecast', 'calendar']];
 
 function SideItem({ icon, label, active, onClick, badge }: { icon: string; label: string; active?: boolean; onClick: () => void; badge?: boolean }) {
   return (
-    <button onClick={onClick} className="side-item" style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: 'none', borderRadius: 10, padding: '9px 12px', background: active ? 'var(--input)' : 'transparent', color: active ? 'var(--ink)' : 'var(--ink2)', fontSize: 14, fontWeight: active ? 500 : 400, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', position: 'relative' }}>
-      {active && <span style={{ position: 'absolute', left: 0, top: 9, bottom: 9, width: 2.5, borderRadius: 2, background: 'var(--gold-line)' }} />}
-      <Icon n={icon} s={18} w={active ? 1.7 : 1.5} />
+    <button onClick={onClick} style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', border: 'none', borderRadius: 10, padding: '10px 14px', background: active ? 'var(--input)' : 'transparent', color: 'var(--ink)', fontSize: 15.5, fontWeight: active ? 500 : 400, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+      <Icon n={icon} s={17} w={1.5} c={active ? 'var(--ink)' : 'var(--ink3)'} />
       <span style={{ flex: 1 }}>{label}</span>
       {badge && <span style={{ width: 7, height: 7, borderRadius: 4, background: 'var(--amber2)' }} />}
     </button>
   );
 }
 
+const HeadBtn = ({ icon, onClick, label, dot, active }: { icon: string; onClick: () => void; label: string; dot?: boolean; active?: boolean }) => (
+  <button onClick={onClick} aria-label={label} title={label} style={{ position: 'relative', width: 40, height: 40, borderRadius: 20, border: 'none', background: active ? 'var(--input)' : 'none', display: 'grid', placeItems: 'center', cursor: 'pointer', color: 'var(--ink)' }}>
+    <Icon n={icon} s={21} w={1.5} />{dot && <span style={{ position: 'absolute', top: 8, right: 9, width: 8, height: 8, borderRadius: 4, background: 'var(--coral)', boxShadow: '0 0 0 2px var(--bg)' }} />}
+  </button>
+);
+
 function Desktop({ nav, top, children }: { nav: Nav; top?: Route; children: ReactNode }) {
   const s = useApp();
+  const nahl = useNahlOpen();
   const unread = s.notes.some((n) => !n.read);
-  const tier = tierOf(s.user);
-  const shortcut = (r: string, t: Tab) => { nav.go(t); nav.push(r); };
-  const showPanel = nav.tab !== 'nahl' && !(top && /^(nahl|briefing|nahlHistory)$/.test(top.name));
+  const shortcut = (r: string) => { nav.go('home'); nav.push(r); };
+  const onNahl = nav.tab === 'nahl' && !top;
+  const showDrawer = nahl && !onNahl && !(top && /^(briefing|nahlHistory)$/.test(top.name));
+  const dashboard = nav.tab === 'home' && !top && (!!s.wallet || s.accounts.length > 0);
+  const hr = new Date().getHours();
+  const first = (s.user.name || 'there').split(' ')[0];
   return (
     <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
-      <aside style={{ width: 248, flex: 'none', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', padding: '20px 14px 14px', background: 'var(--bg)' }}>
-        <button onClick={() => nav.go('home')} style={{ display: 'flex', alignItems: 'center', gap: 9, border: 'none', background: 'none', padding: '0 10px 22px', cursor: 'pointer', color: 'var(--ink)' }}>
-          <BeeMark s={22} /><span style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-0.01em' }}>savvy bee</span>
+      <aside style={{ width: 264, flex: 'none', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', padding: '28px 16px 16px' }}>
+        <button onClick={() => nav.go('home')} style={{ display: 'flex', alignItems: 'center', gap: 10, border: 'none', background: 'none', padding: '0 12px 30px', cursor: 'pointer', color: 'var(--ink)' }}>
+          <BeeMark s={26} /><span style={{ fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em' }}>savvy bee</span>
         </button>
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {TABS.map(([k, label, icon]) => <SideItem key={k} icon={icon} label={label} active={nav.tab === k && !top} onClick={() => nav.go(k)} />)}
         </nav>
-        <div className="label" style={{ padding: '22px 12px 8px' }}>Shortcuts</div>
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {SHORTCUTS.map(([r, label, icon, t]) => <SideItem key={r} icon={icon} label={label} active={top?.name === r} onClick={() => shortcut(r, t)} />)}
+        <div className="mono" style={{ fontSize: 10.5, letterSpacing: '.14em', color: 'var(--ink3)', padding: '28px 14px 8px' }}>TOOLS</div>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {TOOLS.map(([r, label, icon]) => <SideItem key={r} icon={icon} label={label} active={top?.name === r} onClick={() => shortcut(r)} />)}
         </nav>
         <div style={{ flex: 1 }} />
-        <SideItem icon="bell" label="Notifications" badge={unread} active={top?.name === 'notifications'} onClick={() => shortcut('notifications', 'home')} />
-        <SideItem icon="settings" label="Settings" active={top?.name === 'settings'} onClick={() => shortcut('settings', 'home')} />
-        <button onClick={() => shortcut('settings', 'home')} style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 10, border: 'none', borderRadius: 12, background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ink)' }}>
-          <span style={{ width: 34, height: 34, borderRadius: 17, background: 'var(--t-amber)', color: 'var(--amber)', display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 500 }}>{initials(s.user.name || 'Savvy Bee')}</span>
-          <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.user.name || 'Your account'}</span><span style={{ display: 'block', fontSize: 11.5, color: 'var(--ink3)' }}>{TIERS[tier].name}</span></span>
-        </button>
+        <SideItem icon="settings" label="Settings" active={top?.name === 'settings'} onClick={() => shortcut('settings')} />
       </aside>
-      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 28px', borderBottom: '1px solid var(--border)', flex: 'none' }}>
-          <button onClick={() => nav.push('search')} style={{ flex: 1, maxWidth: 420, height: 40, borderRadius: 20, border: 'none', background: 'var(--input)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', color: 'var(--ink3)', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden' }}>
-            <Icon n="search" s={16} c="var(--ink3)" />Search transactions, goals, stocks
-          </button>
-          <div style={{ flex: 1 }} />
-          <button onClick={() => nav.push('fund')} className="press" style={{ height: 38, borderRadius: 19, border: 'none', background: 'var(--ink)', color: 'var(--bg)', padding: '0 16px', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Add money</button>
-          <button onClick={() => nav.push('transfer')} className="press" style={{ height: 38, borderRadius: 19, border: 'none', background: 'var(--input)', color: 'var(--ink)', padding: '0 16px', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Send</button>
-          <button onClick={() => store.set((d) => { d.dark = !d.dark; })} aria-label="Theme" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: 'none', display: 'grid', placeItems: 'center', cursor: 'pointer', color: 'var(--ink)' }}><Icon n={s.dark ? 'sun' : 'moon'} s={19} /></button>
-        </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', justifyContent: 'center' }} className="noscroll">
-          <div style={{ width: '100%', maxWidth: 780, display: 'flex', flexDirection: 'column', padding: '18px 12px 0', position: 'relative' }}>{children}</div>
+
+      <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '26px 36px 18px', flex: 'none' }}>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nav.tab === 'home' && !top ? `Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, ${first}` : ''}</div>
+          <button onClick={() => nav.push('fund')} className="press" style={{ height: 38, borderRadius: 19, border: 'none', background: 'var(--ink)', color: 'var(--bg)', padding: '0 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 7, whiteSpace: 'nowrap', flex: 'none' }}><Icon n="plus" s={15} c="var(--bg)" />Add money</button>
+          <button onClick={() => nav.push('transfer')} className="press mono" style={{ height: 38, borderRadius: 19, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', padding: '0 16px', fontSize: 12, letterSpacing: '.14em', cursor: 'pointer', marginRight: 8, display: 'flex', alignItems: 'center', gap: 7 }}><Icon n="arrowUp" s={14} />SEND</button>
+          <HeadBtn icon="search" label="Search" onClick={() => nav.push('search')} />
+          <HeadBtn icon="nahl" label="Ask Nahl" active={showDrawer} onClick={() => setNahlOpen(!nahl)} />
+          <HeadBtn icon={s.dark ? 'sun' : 'moon'} label="Theme" onClick={() => store.set((d) => { d.dark = !d.dark; })} />
+          <HeadBtn icon="bell" label="Notifications" dot={unread} onClick={() => shortcut('notifications')} />
+          <button onClick={() => shortcut('settings')} aria-label="Account" style={{ marginLeft: 6, width: 42, height: 42, borderRadius: 21, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>{initials(s.user.name || 'Savvy Bee')}</button>
+        </header>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center', padding: dashboard ? '4px 36px 0' : '0 24px' }}>
+          <div style={{ width: '100%', maxWidth: dashboard ? 1240 : 780, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>{children}</div>
         </div>
       </main>
-      {showPanel && (
-        <aside style={{ width: 380, flex: 'none', borderLeft: '1px solid var(--border)', display: 'flex', flexDirection: 'column', paddingTop: 14, minHeight: 0 }}>
+
+      {showDrawer && (
+        <aside style={{ position: 'fixed', top: 12, right: 12, bottom: 12, width: 400, zIndex: 40, borderRadius: 20, boxShadow: '0 24px 64px rgba(15,15,13,.22), inset 0 0 0 1px var(--border)', display: 'flex', flexDirection: 'column', paddingTop: 12, minHeight: 0, background: 'var(--bg)', overflow: 'hidden', animation: 'fadeUp .2s ease' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 14px' }}><button onClick={() => setNahlOpen(false)} aria-label="Close Nahl" style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 6 }}><Icon n="x" s={18} c="var(--ink2)" /></button></div>
           <Nahl />
         </aside>
       )}

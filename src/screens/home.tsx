@@ -8,6 +8,7 @@ import { Lines, walk, Seg, Ring, Spark, Segs, Hscroll, MiniCard, Nudge, Label, L
 import { useNav } from '../nav';
 import { useMoney, AskBar, useDone } from './shared';
 import { STEPS, stepDone } from './onboarding';
+import { HomeDesk } from './homeDesk';
 
 const COLORS = { external: 'var(--external)', wallet: 'var(--ink)', saved: 'var(--saved)', invested: 'var(--blue)', hive: 'var(--indigo)' };
 
@@ -106,8 +107,9 @@ function HomeFirstRun() {
 // ---------------------------------------------------------------- home
 export function Home() {
   const s = useApp();
+  const wide = useWide();
   if (!s.wallet && !s.accounts.length) return <HomeFirstRun />;
-  return <HomeFull />;
+  return wide ? <HomeDesk /> : <HomeFull />;
 }
 
 function HomeFull() {

@@ -13,7 +13,7 @@ import { BUDGET_RAILS } from '../rails/synth';
 
 const ThemeBtn = () => { const s = useApp(); return <RoundBtn icon={s.dark ? 'sun' : 'moon'} onClick={() => store.set((d) => { d.dark = !d.dark; })} label="Theme" />; };
 const ACC_COLORS = ['#EF9F27', '#E07B39', 'var(--indigo)', 'var(--red)', 'var(--teal)', 'var(--blue)'];
-const CAT_ICON: Record<string, [string, string]> = { 'Food delivery': ['bag', 'coral'], Transport: ['arrowR', 'blue'], Data: ['phone', 'teal'], Utilities: ['bolt', 'amber'], Entertainment: ['nahl', 'purple'] };
+export const CAT_ICON: Record<string, [string, string]> = { 'Food delivery': ['bag', 'coral'], Transport: ['arrowR', 'blue'], Data: ['phone', 'teal'], Utilities: ['bolt', 'amber'], Entertainment: ['nahl', 'purple'] };
 
 function SpendFirstRun() {
   const nav = useNav();
