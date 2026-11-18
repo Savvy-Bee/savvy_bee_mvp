@@ -1,0 +1,36 @@
+/* Alabaster, from the design handoff (Design System.dc.html) and the demo screenshots. */
+:root {
+  --bg: #F8F6F1; --card: #FFFFFF; --input: #F0EDE6; --border: #E8E5DE;
+  --ink: #1C1917; --ink2: #6B6860; --ink3: #9C9A95;
+  --dark: #0F0F0D; --dark2: #1A1A17;
+  --amber: #B8860B; --amber2: #EF9F27; --gold-line: #B8893A;
+  --teal: #0D7A5F; --red: #A32D2D; --blue: #185FA5; --indigo: #3C3489; --green: #27500A; --coral: #D4537E;
+  --saved: #3A8566; --external: #B5B0A6;
+  --t-amber: #F2ECDB; --t-blue: #E7EEF7; --t-teal: #E3F0EA; --t-purple: #ECEAF5; --t-coral: #F8E7EC; --t-red: #F6E4E2;
+  --stage: #E7E5DF;
+  --sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.dark {
+  --bg: #0F0F0D; --card: #1A1A17; --input: #24231F; --border: #2E2C28;
+  --ink: #F3F1EC; --ink2: #A9A69F; --ink3: #77746E;
+  --t-amber: #2B261A; --t-blue: #1A2430; --t-teal: #172720; --t-purple: #211F2E; --t-coral: #2D1B22; --t-red: #2D1A1A;
+  --external: #6E6A63;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: var(--stage); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; color: inherit; }
+input { font-family: inherit; }
+.mono { font-family: var(--mono); font-feature-settings: 'tnum'; }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
+.noscroll::-webkit-scrollbar { display: none; }
+.noscroll { scrollbar-width: none; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }
+@keyframes scan { 0% { top: 12% } 50% { top: 80% } 100% { top: 12% } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.screen-in { animation: fadeUp .22s ease both; }
+.press { transition: transform .08s ease, opacity .15s; cursor: pointer; }
+.press:active { transform: scale(.98); }
