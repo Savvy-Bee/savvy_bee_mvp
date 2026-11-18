@@ -151,7 +151,7 @@ export function Toaster() {
   const [m, setM] = useState<string | null>(null);
   useEffect(() => { toastFn = (x) => { setM(x); setTimeout(() => setM(null), 2600); }; return () => { toastFn = null; }; }, []);
   if (!m) return null;
-  return <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 80, background: 'var(--ink)', color: 'var(--bg)', borderRadius: 14, padding: '13px 16px', fontSize: 14, animation: 'fadeUp .2s ease' }}>{m}</div>;
+  return <div style={{ position: 'absolute', left: 16, right: 16, top: 12, zIndex: 80, background: 'var(--ink)', color: 'var(--bg)', borderRadius: 14, padding: '13px 16px', fontSize: 14, animation: 'fadeUp .2s ease' }}>{m}</div>;
 }
 
 export function Empty({ icon, title, body, action }: { icon: string; title: string; body: string; action?: ReactNode }) {
