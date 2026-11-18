@@ -84,7 +84,8 @@ function Desktop({ nav, top, children }: { nav: Nav; top?: Route; children: Reac
   const shortcut = (r: string) => { nav.go('home'); nav.push(r); };
   const onNahl = nav.tab === 'nahl' && !top;
   const showDrawer = nahl && !onNahl && !(top && /^(briefing|nahlHistory)$/.test(top.name));
-  const dashboard = nav.tab === 'home' && !top && (!!s.wallet || s.accounts.length > 0);
+  // Tabs with a desktop dashboard layout (wide column, title in the header). Others keep their phone layout, centred.
+  const dashboard = (nav.tab === 'home' || nav.tab === 'spend') && !top && (!!s.wallet || s.accounts.length > 0);
   const hr = new Date().getHours();
   const first = (s.user.name || 'there').split(' ')[0];
   return (
@@ -106,7 +107,7 @@ function Desktop({ nav, top, children }: { nav: Nav; top?: Route; children: Reac
 
       <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '26px 36px 18px', flex: 'none' }}>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nav.tab === 'home' && !top ? `Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, ${first}` : ''}</div>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 26, fontWeight: 500, letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{top ? '' : nav.tab === 'home' ? `Good ${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}, ${first}` : nav.tab === 'spend' && dashboard ? 'Spending' : ''}</div>
           <button onClick={() => nav.push('fund')} className="press" style={{ height: 38, borderRadius: 19, border: 'none', background: 'var(--ink)', color: 'var(--bg)', padding: '0 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 7, whiteSpace: 'nowrap', flex: 'none' }}><Icon n="plus" s={15} c="var(--bg)" />Add money</button>
           <button onClick={() => nav.push('transfer')} className="press mono" style={{ height: 38, borderRadius: 19, border: '1px solid var(--ink)', background: 'none', color: 'var(--ink)', padding: '0 16px', fontSize: 12, letterSpacing: '.14em', cursor: 'pointer', marginRight: 8, display: 'flex', alignItems: 'center', gap: 7 }}><Icon n="arrowUp" s={14} />SEND</button>
           <HeadBtn icon="search" label="Search" onClick={() => nav.push('search')} />

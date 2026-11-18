@@ -17,7 +17,7 @@ const BANK_COLORS = ['#E07B39', 'var(--indigo)', 'var(--teal)', 'var(--blue)'];
 export const Panel = ({ children, style, pad = 24 }: { children: ReactNode; style?: React.CSSProperties; pad?: number }) => (
   <div style={{ background: 'var(--card)', borderRadius: 20, boxShadow: 'inset 0 0 0 1px var(--border)', padding: pad, ...style }}>{children}</div>
 );
-const Cap = ({ children, right }: { children: ReactNode; right?: ReactNode }) => (
+export const Cap = ({ children, right }: { children: ReactNode; right?: ReactNode }) => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 16, borderBottom: '1px solid var(--border)' }}>
     <span className="mono" style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ink2)' }}>{children}</span>{right}
   </div>
@@ -44,8 +44,8 @@ function AreaChart({ data, h = 190 }: { data: number[]; h?: number }) {
 }
 
 /** Cumulative spend this month (solid to today) against an even budget pace (dashed). */
-function SpendChart({ byDay, budget, today }: { byDay: number[]; budget: number; today: number }) {
-  const W = 280, H = 110, n = byDay.length;
+export function SpendChart({ byDay, budget, today, H = 110 }: { byDay: number[]; budget: number; today: number; H?: number }) {
+  const W = 280, n = byDay.length;
   let acc = 0; const cum = byDay.slice(0, today).map((v) => (acc += v));
   const max = Math.max(budget, acc) * 1.05 || 1;
   const x = (i: number) => (i / (n - 1)) * W, y = (v: number) => H - (v / max) * (H - 8);

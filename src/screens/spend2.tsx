@@ -1,3 +1,5 @@
+import { useWide } from '../ui/layout';
+import { SpendDesk } from './spendDesk';
 // Spend tab per the demo: all-accounts carousel, where money sits, flow, heatmap, budgets, explore,
 // recent, Send / Pay. Plus Recurring, Spending heatmap, Edit budgets and the first-run state.
 import { useState } from 'react';
@@ -45,8 +47,9 @@ function SpendFirstRun() {
 
 export function Spend() {
   const s = useApp();
+  const wide = useWide();
   if (!s.wallet && !s.accounts.length) return <SpendFirstRun />;
-  return <SpendFull />;
+  return wide ? <SpendDesk /> : <SpendFull />;
 }
 
 function SpendFull() {

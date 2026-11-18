@@ -45,5 +45,6 @@ input { font-family: inherit; }
   .dash-right { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'setup spend' 'nahl spend'; align-items: start; }
   .dash-setup { grid-area: setup; }
   .dash-nahl { grid-area: nahl; }
+  .dash-right.flow { grid-template-areas: none; }
 }
 @media (max-width: 1140px) { .dash-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
