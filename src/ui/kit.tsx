@@ -1,3 +1,4 @@
+import { useWide } from './layout';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './icons';
 
@@ -98,7 +99,17 @@ export function Note({ children, icon = 'shield' }: { children: ReactNode; icon?
 }
 
 export function Sheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: ReactNode; title?: string }) {
+  const wide = useWide();
   if (!open) return null;
+  if (wide) return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center' }}>
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,15,13,.38)' }} />
+      <div style={{ position: 'relative', background: 'var(--bg)', color: 'var(--ink)', borderRadius: 20, padding: '22px 26px 26px', width: 460, maxWidth: 'calc(100vw - 48px)', maxHeight: '86vh', overflowY: 'auto', animation: 'fadeUp .2s ease', boxShadow: '0 24px 60px rgba(15,15,13,.25)' }} className="noscroll">
+        {title && <div style={{ fontSize: 18, fontWeight: 500, marginBottom: 14 }}>{title}</div>}
+        {children}
+      </div>
+    </div>
+  );
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(15,15,13,.38)' }} />
@@ -150,7 +161,9 @@ export const toast = (m: string) => toastFn?.(m);
 export function Toaster() {
   const [m, setM] = useState<string | null>(null);
   useEffect(() => { toastFn = (x) => { setM(x); setTimeout(() => setM(null), 2600); }; return () => { toastFn = null; }; }, []);
+  const wide = useWide();
   if (!m) return null;
+  if (wide) return <div style={{ position: 'fixed', left: 'calc(50% - 210px)', width: 420, bottom: 28, zIndex: 80, background: 'var(--ink)', color: 'var(--bg)', borderRadius: 14, padding: '13px 16px', fontSize: 14, animation: 'fadeUp .2s ease' }}>{m}</div>;
   return <div style={{ position: 'absolute', left: 16, right: 16, top: 12, zIndex: 80, background: 'var(--ink)', color: 'var(--bg)', borderRadius: 14, padding: '13px 16px', fontSize: 14, animation: 'fadeUp .2s ease' }}>{m}</div>;
 }
 

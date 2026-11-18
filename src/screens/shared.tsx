@@ -1,3 +1,4 @@
+import { useWide } from '../ui/layout';
 import { useEffect, useState } from 'react';
 import { useApp, store } from '../store';
 import { fmt } from '../engine';
@@ -13,6 +14,8 @@ export function useMoney() {
 /** Ask Nahl bar that sits above the tab bar. */
 export function AskBar({ placeholder = 'Ask Nahl anything...', disabled, tag, onClick, plus }: { placeholder?: string; disabled?: boolean; tag?: string; onClick?: () => void; plus?: boolean }) {
   const nav = useNav();
+  // On desktop Nahl lives in the right-hand panel, so the per-screen ask bar is redundant.
+  if (useWide() && !onClick) return null;
   return (
     <div style={{ padding: '4px 16px 8px', flex: 'none' }}>
       <div className="press" onClick={onClick ?? (() => nav.go('nahl'))} style={{ height: 50, borderRadius: 25, background: 'var(--input)', display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px 0 10px', opacity: disabled ? 0.75 : 1 }}>

@@ -1,3 +1,4 @@
+import { useWide } from '../ui/layout';
 import { useRef, useState, type ReactNode } from 'react';
 import { store, useApp } from '../store';
 import { positions, safeToSpend, initials, fmt, monthStats, subsSummary, feed, dayLabel } from '../engine';
@@ -14,6 +15,8 @@ export function TopBar({ firstRun }: { firstRun?: boolean }) {
   const s = useApp();
   const nav = useNav();
   const unread = s.notes.some((n) => !n.read);
+  // Desktop has its own top bar and sidebar, so skip the phone header.
+  if (useWide()) return null;
   return (
     <div style={{ display: 'flex', alignItems: 'center', padding: '4px 18px 6px', gap: 16, flex: 'none' }}>
       <button onClick={() => nav.push('settings')} className="press" style={{ width: 44, height: 44, borderRadius: 22, border: 'none', background: 'var(--t-amber)', color: 'var(--amber)', fontSize: 15, fontWeight: 500, letterSpacing: '.04em', cursor: 'pointer' }}>{initials(s.user.name || 'Ope O')}</button>
@@ -31,11 +34,13 @@ export function TopBar({ firstRun }: { firstRun?: boolean }) {
 export function Carousel({ items, onIndex, width = 290 }: { items: ReactNode[]; onIndex?: (i: number) => void; width?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  // Desktop has room to show several cards side by side, so left-align and stop dimming the rest.
+  const wide = useWide();
   const onScroll = () => { const el = ref.current; if (!el) return; const k = Math.round(el.scrollLeft / (width + 12)); if (k !== i) { setI(k); onIndex?.(k); } };
   return (
     <>
-      <div ref={ref} onScroll={onScroll} className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '10px calc(50% - ' + width / 2 + 'px) 14px' }}>
-        {items.map((c, k) => <div key={k} onClick={() => k !== i && ref.current?.scrollTo({ left: k * (width + 12), behavior: 'smooth' })} style={{ flex: 'none', width, scrollSnapAlign: 'center', transition: 'transform .25s, opacity .25s', transform: k === i ? 'none' : 'scale(.93)', opacity: k === i ? 1 : 0.55 }}>{c}</div>)}
+      <div ref={ref} onScroll={onScroll} className="noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: wide ? '10px 0 14px' : '10px calc(50% - ' + width / 2 + 'px) 14px' }}>
+        {items.map((c, k) => <div key={k} onClick={() => k !== i && ref.current?.scrollTo({ left: k * (width + 12), behavior: 'smooth' })} style={{ flex: 'none', width, scrollSnapAlign: wide ? 'start' : 'center', transition: 'transform .25s, opacity .25s', transform: wide || k === i ? 'none' : 'scale(.93)', opacity: wide || k === i ? 1 : 0.55 }}>{c}</div>)}
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 8 }}>{items.map((_, k) => <div key={k} style={{ width: k === i ? 22 : 6, height: 6, borderRadius: 3, background: k === i ? 'var(--ink)' : 'var(--border)', transition: 'width .2s' }} />)}</div>
     </>

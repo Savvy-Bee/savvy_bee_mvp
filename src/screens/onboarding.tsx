@@ -1,3 +1,4 @@
+import { useWide } from '../ui/layout';
 import { useEffect, useState, type ReactNode } from 'react';
 import { store, useApp, uid } from '../store';
 import { Btn, Field, Tile, Dashes, Dots, Note, Footer, Scroll, Code, Sheet, BankBadge, toast } from '../ui/kit';
@@ -30,15 +31,21 @@ const SkipLink = ({ onClick, children = 'Skip for now' }: { onClick: () => void;
 // ---------- welcome + intro ----------
 export function Welcome() {
   const s = useApp();
+  const wide = useWide();
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '6px 22px' }}>
         <button onClick={() => store.set((d) => { d.dark = !d.dark; })} style={{ border: 'none', background: 'none' }} aria-label="Theme"><Icon n={s.dark ? 'moon' : 'sun'} s={22} c="var(--ink2)" /></button>
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 28px' }} className="screen-in">
+        {wide ? <>
+          <div style={{ fontSize: 32, fontWeight: 500, letterSpacing: '-0.02em' }}>Welcome</div>
+          <div style={{ fontSize: 15.5, color: 'var(--ink2)', lineHeight: 1.6, marginTop: 12 }}>Create your account in a few minutes, or sign in to pick up where you left off.</div>
+        </> : <>
         <div className="label" style={{ letterSpacing: '.22em', fontSize: 12 }}>Savvy Bee</div>
         <div style={{ fontSize: 40, fontWeight: 500, letterSpacing: '-0.03em', lineHeight: 1.08, marginTop: 18 }}>Money that<br />thinks with you.</div>
         <div style={{ fontSize: 16, color: 'var(--ink2)', lineHeight: 1.6, marginTop: 18 }}>An AI-native financial cockpit that reads your whole money life, and keeps a floor under every decision.</div>
+        </>}
       </div>
       <Footer>
         <Btn onClick={() => store.set((d) => { d.stage = 'intro'; })}>Get started</Btn>
