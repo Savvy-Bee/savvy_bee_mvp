@@ -29,7 +29,7 @@ Categorisation is on our side (`category` on each Txn). Mono also sells it at â‚
 - Created in `ensureWallet()` the first time BVN **or** NIN is verified (CBN Tier 1 needs one of them).
 - Live: `POST /v3/virtual-account-numbers` with `bvn` or `nin`, `is_permanent: true`, `tx_ref: sbw_<userId>`.
 - Inflows: `handleInflowWebhook()` mirrors the server handler: match `tx_ref`, dedupe on `flw_ref`, enforce the tier balance cap, credit the ledger. Live, verify the `verif-hash` header and re-fetch the transaction before crediting.
-- Transfers out: name enquiry (`GET /v3/accounts/resolve`), then `POST /v3/transfers`. Fee table in `config.ts` is assumed.
+- Transfers out: name enquiry (`POST /v3/accounts/resolve`), then `POST /v3/transfers`. Fee table in `config.ts` is assumed.
 - Partner bank name (`Flutterwave MFB`) is an assumption in `config.ts` until the issuing partner is signed.
 
 ## 3. KYC: Mono Lookup + tiers

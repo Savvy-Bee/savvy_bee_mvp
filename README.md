@@ -1,6 +1,9 @@
 # Savvy Bee MVP
 
-A clickable, working frontend of the full mysavvybee.com demo: all 46 demo screens plus the routes they imply (69 routes in total). See `docs/ROUTES.md` for the map.
+The Savvy Bee app: all 46 demo screens plus the routes they imply (69 routes in total). See `docs/ROUTES.md` for the map.
+
+- **Web app and mobile in one build.** Under 1024px it is the mobile app (bottom tabs). At 1024px and wider it is a desktop web app: sidebar navigation, a wide main column and Nahl in a panel on the right.
+- **Frontend runs on mocks today.** The backend lives in `server/`. **Backend developer: start with `docs/BACKEND.md`.**
 
 ```
 npm install
@@ -20,7 +23,9 @@ npm run build    # single-file dist/index.html
 | `src/nahl.ts` | Nahl's answers, computed from the engine |
 | `src/seed.ts` | New-user state and the demo persona (₦1,575,900 combined) |
 | `src/screens/` | UI |
-| `docs/RAILS.md` | Handoff for the rails engineer |
+| `docs/BACKEND.md` | Backend brief: scope, API contract, money rules, how to connect the app |
+| `server/` | Backend skeleton: Express + Postgres, mocked providers, end-to-end tests |
+| `docs/RAILS.md` | Provider notes (Mono, Flutterwave, VTpass) |
 | `docs/ROUTES.md` | Every demo screen and extrapolated route |
 | `docs/SCREENS-SPEC.md` | Copy and layout notes taken from the demo screenshots |
 
