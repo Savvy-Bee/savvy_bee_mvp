@@ -13,7 +13,7 @@ export function Tile({ n, tone = 'amber', size = 52, icon = 22, radius }: { n: s
 }
 
 export function Btn({ children, onClick, disabled, variant = 'primary', icon, loading, style }: { children: ReactNode; onClick?: () => void; disabled?: boolean; variant?: 'primary' | 'ghost' | 'outline' | 'light' | 'danger'; icon?: string; loading?: boolean; style?: CSSProperties }) {
-  const base: CSSProperties = { width: '100%', height: 52, borderRadius: 50, border: 'none', fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: disabled ? 'default' : 'pointer', flex: 'none' };
+  const base: CSSProperties = { width: '100%', height: 52, borderRadius: 50, border: 'none', fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: disabled ? 'default' : 'pointer', flex: '0 1 auto', minWidth: 0, padding: '0 14px' };
   const v: Record<string, CSSProperties> = {
     primary: { background: disabled ? 'var(--input)' : 'var(--ink)', color: disabled ? 'var(--ink3)' : 'var(--bg)' },
     ghost: { background: 'transparent', color: 'var(--ink2)', height: 40 },
@@ -22,8 +22,9 @@ export function Btn({ children, onClick, disabled, variant = 'primary', icon, lo
     danger: { background: 'var(--t-red)', color: 'var(--red)' },
   };
   return (
-    <button className={disabled ? '' : 'press'} disabled={disabled || loading} onClick={onClick} style={{ ...base, ...v[variant], ...style }}>
-      {loading ? <Spinner c={variant === 'primary' ? 'var(--bg)' : 'var(--ink)'} /> : <>{icon && <Icon n={icon} s={17} />}{children}</>}
+    // Shrinks to fit when it shares a row (long labels end in "..."), but never shrinks in height.
+    <button className={disabled ? '' : 'press'} disabled={disabled || loading} onClick={onClick} style={{ ...base, ...v[variant], ...style, minHeight: style?.height ?? v[variant].height ?? base.height }}>
+      {loading ? <Spinner c={variant === 'primary' ? 'var(--bg)' : 'var(--ink)'} /> : <>{icon && <Icon n={icon} s={17} />}<span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{children}</span></>}
     </button>
   );
 }
@@ -76,7 +77,7 @@ export function Row({ left, title, sub, right, rightSub, onClick, last, tone }: 
 export function Header({ title, onBack, right, sub }: { title?: ReactNode; onBack?: () => void; right?: ReactNode; sub?: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 20px 10px', minHeight: 44, flex: 'none' }}>
-      {onBack && <button onClick={onBack} className="press" style={{ border: 'none', background: 'none', padding: 4, marginLeft: -6 }} aria-label="Back"><Icon n="back" s={22} /></button>}
+      {onBack && <button onClick={onBack} className="press" style={{ border: 'none', background: 'none', padding: 9, margin: '-5px 0 -5px -11px' }} aria-label="Back"><Icon n="back" s={22} /></button>}
       <div style={{ flex: 1, minWidth: 0 }}>
         {title && <div style={{ fontSize: 18, fontWeight: 500 }}>{title}</div>}
         {sub && <div style={{ fontSize: 12, color: 'var(--ink3)' }}>{sub}</div>}

@@ -205,7 +205,7 @@ export function HomeDesk() {
 
           <div className="dash-nahl" style={{ background: '#1C1917', color: '#F8F6F1', borderRadius: 20, padding: '22px 22px 20px' }}>
             <div className="mono" style={{ fontSize: 11, letterSpacing: '.14em', color: '#EF9F27' }}>NAHL · TODAY'S BRIEFING</div>
-            <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.35, marginTop: 12 }}>Momentum's up to +₦85,000/month and net worth rose ₦4,800 overnight.</div>
+            <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.35, marginTop: 12 }}>Momentum's up to <span style={{ whiteSpace: 'nowrap' }}>+₦85,000/month</span> and net worth rose <span style={{ whiteSpace: 'nowrap' }}>₦4,800</span> overnight.</div>
             <div style={{ fontSize: 14, color: '#C9C6BF', lineHeight: 1.5, marginTop: 8 }}>One bill needs eyes, and two subscriptions haven't been opened in a month.</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 18 }}>
               <button onClick={() => nav.push('briefing')} className="press" style={{ border: 'none', background: '#F8F6F1', color: '#1C1917', borderRadius: 18, padding: '9px 16px', fontSize: 13.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>Open briefing</button>

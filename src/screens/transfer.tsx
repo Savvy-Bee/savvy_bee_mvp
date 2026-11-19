@@ -92,7 +92,7 @@ export function Transfer() {
         {step === 'who' && <Seg options={['Quick send', 'Ask Nahl'] as any} value={mode} onChange={setMode as any} style={{ marginBottom: 14 }} />}
         {step === 'who' && mode === 'Ask Nahl' && <>
           <div style={{ fontSize: 14, color: 'var(--ink2)', lineHeight: 1.5, marginBottom: 12 }}>Say it the way you would to a friend. Nahl fills in the details and checks your floor before anything moves.</div>
-          <textarea value={ask} onChange={(e) => setAsk(e.target.value)} rows={3} placeholder="Send Tunde 15k for rent share" style={{ width: '100%', borderRadius: 14, border: 'none', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 14, fontSize: 15, fontFamily: 'inherit', color: 'var(--ink)', resize: 'none', outline: 'none' }} />
+          <textarea value={ask} onChange={(e) => setAsk(e.target.value)} rows={3} placeholder="Send Tunde 15k for rent share" style={{ width: '100%', borderRadius: 14, border: 'none', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 14, fontSize: 16, fontFamily: 'inherit', color: 'var(--ink)', resize: 'none', outline: 'none' }} />
           {err && <div style={{ color: 'var(--red)', fontSize: 13, marginTop: 8 }}>{err}</div>}
           <div style={{ marginTop: 12 }}><Btn disabled={ask.length < 4} onClick={runAsk}>Fill it in</Btn></div>
         </>}

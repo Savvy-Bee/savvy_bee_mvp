@@ -30,3 +30,11 @@ npm run build    # single-file dist/index.html
 | `docs/SCREENS-SPEC.md` | Copy and layout notes taken from the demo screenshots |
 
 Design tokens come from the handoff's Alabaster design system (`src/theme.css`).
+
+## Working on this repo (team)
+
+- **Branches:** `main` is what's live. Work on a branch (`feature/spend-filters`, `fix/transfer-limit`), open a pull request, get one review, merge. Don't push straight to `main`.
+- **Checks:** every pull request runs `.github/workflows/ci.yml` (typecheck, tests, build for the app and the API). Don't merge a red one.
+- **Who owns what:** the app is `src/`; the backend is `server/` (see `docs/BACKEND.md`). Money rules live in `docs/MONEY_MODEL.md`: anything touching `server/src/ledger.ts`, `transfers.ts` or `webhooks.ts` needs a second reviewer.
+- **Hosting the web app:** any static host connected to this repo. Build command `npm run build`, output folder `dist`. Every merge to `main` redeploys; pull requests get preview links.
+- **Secrets:** never commit `.env` files or provider keys. Use the host's environment settings.

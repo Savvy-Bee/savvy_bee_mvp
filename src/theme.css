@@ -21,7 +21,12 @@
 html, body, #root { margin: 0; height: 100%; }
 body { background: var(--stage); font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; color: inherit; }
-input { font-family: inherit; }
+input, textarea, select { font-family: inherit; font-size: 16px; min-width: 0; }
+/* Touch: no grey flash on tap, no double-tap zoom delay, no rubber-band scrolling of the whole app shell. */
+* { -webkit-tap-highlight-color: transparent; }
+button, a, [role='button'], .press { touch-action: manipulation; }
+html, body { overscroll-behavior: none; }
+.noscroll { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .mono { font-family: var(--mono); font-feature-settings: 'tnum'; }
 .label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
 .noscroll::-webkit-scrollbar { display: none; }

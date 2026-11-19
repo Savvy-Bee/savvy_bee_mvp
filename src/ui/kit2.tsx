@@ -16,7 +16,7 @@ export function RoundBtn({ icon, onClick, dot, label }: { icon: string; onClick?
   );
 }
 export const IconBtn = ({ icon, onClick, c = 'var(--ink)', dot, label }: { icon: string; onClick?: () => void; c?: string; dot?: boolean; label?: string }) => (
-  <button onClick={onClick} aria-label={label ?? icon} style={{ border: 'none', background: 'none', padding: 4, position: 'relative', cursor: 'pointer', flex: 'none' }}><Icon n={icon} s={21} c={c} />{dot && <span style={{ position: 'absolute', top: 2, right: 2, width: 7, height: 7, borderRadius: 4, background: 'var(--red)' }} />}</button>
+  <button onClick={onClick} aria-label={label ?? icon} style={{ border: 'none', background: 'none', padding: 9, margin: -5, position: 'relative', cursor: 'pointer', flex: 'none' }}><Icon n={icon} s={21} c={c} />{dot && <span style={{ position: 'absolute', top: 7, right: 7, width: 7, height: 7, borderRadius: 4, background: 'var(--red)' }} />}</button>
 );
 
 /** Tab-root header: big left title, right controls. */
@@ -103,7 +103,7 @@ export function Nudge({ text, action, onAction, onClose }: { text: ReactNode; ac
       <Icon n="nahl" s={15} c="var(--coral)" />
       <div style={{ flex: 1, fontSize: 13, lineHeight: 1.4 }}>{text}</div>
       {action && <button onClick={onAction} className="press" style={{ border: 'none', background: 'var(--input)', borderRadius: 16, padding: '7px 12px', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', color: 'var(--ink)' }}>{action}</button>}
-      <button onClick={() => { setGone(true); onClose?.(); }} aria-label="Dismiss" style={{ border: 'none', background: 'none', padding: 2, cursor: 'pointer' }}><Icon n="x" s={14} c="var(--ink3)" /></button>
+      <button onClick={() => { setGone(true); onClose?.(); }} aria-label="Dismiss" style={{ border: 'none', background: 'none', padding: 10, margin: -8, cursor: 'pointer' }}><Icon n="x" s={14} c="var(--ink3)" /></button>
     </div>
   );
 }
@@ -220,7 +220,7 @@ export function Touch({ label, onDone, pin = true }: { label: string; onDone: ()
         {busy ? <Spinner c="#fff" s={22} /> : <Icon n="finger" s={28} c="#fff" />}
       </button>
       <div style={{ fontSize: 14.5, fontWeight: 500, marginTop: 12 }}>{label}</div>
-      {pin && <button onClick={onDone} style={{ border: 'none', background: 'none', fontSize: 13, color: 'var(--ink3)', marginTop: 6, cursor: 'pointer', fontFamily: 'inherit' }}>Use PIN instead</button>}
+      {pin && <button onClick={onDone} style={{ border: 'none', background: 'none', fontSize: 13, color: 'var(--ink3)', marginTop: 2, padding: '10px 16px', cursor: 'pointer', fontFamily: 'inherit' }}>Use PIN instead</button>}
     </div>
   );
 }

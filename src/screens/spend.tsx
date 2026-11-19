@@ -161,7 +161,7 @@ export function Transactions({ search }: { search?: boolean }) {
       <Header title="Transactions" sub="Every account, one feed" onBack={nav.back} />
       <Scroll>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--input)', borderRadius: 14, padding: '0 14px', height: 46, marginBottom: 12 }}>
-          <Icon n="search" s={18} c="var(--ink3)" /><input autoFocus={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search merchants or categories" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--ink)' }} />
+          <Icon n="search" s={18} c="var(--ink3)" /><input autoFocus={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search merchants or categories" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: 'var(--ink)' }} />
         </div>
         <div className="noscroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 8 }}>{srcs.map((x) => <span key={x} onClick={() => setF(x)} className="press" style={{ padding: '7px 13px', borderRadius: 20, fontSize: 13, whiteSpace: 'nowrap', background: f === x ? 'var(--ink)' : 'var(--card)', color: f === x ? 'var(--bg)' : 'var(--ink2)', boxShadow: 'inset 0 0 0 1px var(--border)' }}>{x}</span>)}</div>
         <TxnList rows={rows} />

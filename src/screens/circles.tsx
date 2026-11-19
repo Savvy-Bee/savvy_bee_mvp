@@ -393,7 +393,7 @@ export function NahlRegister({ priv: startPriv }: { priv?: boolean }) {
       <form onSubmit={(e) => { e.preventDefault(); send(q); }} style={{ padding: '8px 16px 12px', flex: 'none' }}>
         <div style={{ height: 50, borderRadius: 25, background: 'var(--input)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px 0 16px' }}>
           {priv && <Icon n="lock" s={15} c="var(--ink3)" />}
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={priv ? 'Ask Nahl privately...' : 'Message the circle...'} style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--ink)' }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={priv ? 'Ask Nahl privately...' : 'Message the circle...'} style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: 'var(--ink)' }} />
           <button type="submit" style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: '#1C1917', display: 'grid', placeItems: 'center', cursor: 'pointer' }} aria-label="Send"><Icon n="send" s={16} c="#fff" /></button>
         </div>
       </form>

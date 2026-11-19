@@ -23,9 +23,9 @@ export function TopBar({ firstRun }: { firstRun?: boolean }) {
       <button onClick={() => nav.push('settings')} className="press" style={{ width: 44, height: 44, borderRadius: 22, border: 'none', background: 'var(--t-amber)', color: 'var(--amber)', fontSize: 15, fontWeight: 500, letterSpacing: '.04em', cursor: 'pointer' }}>{initials(s.user.name || 'Ope O')}</button>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><BeeMark s={20} /><span style={{ fontSize: 19, fontWeight: 500, letterSpacing: '-0.01em' }}>savvy bee</span></div>
       {firstRun ? <button onClick={() => store.set((d) => { d.dark = !d.dark; })} style={{ width: 38, height: 38, borderRadius: 19, border: 'none', background: 'var(--input)', display: 'grid', placeItems: 'center' }} aria-label="Theme"><Icon n={s.dark ? 'moon' : 'sun'} s={18} c="var(--ink2)" /></button> : <>
-        <button onClick={() => store.set((d) => { d.dark = !d.dark; })} style={{ border: 'none', background: 'none', padding: 0 }} aria-label="Theme"><Icon n={s.dark ? 'sun' : 'moon'} s={21} /></button>
-        <button onClick={() => nav.push('search')} style={{ border: 'none', background: 'none', padding: 0 }} aria-label="Search"><Icon n="search" s={21} /></button>
-        <button onClick={() => nav.push('notifications')} style={{ border: 'none', background: 'none', padding: 0, position: 'relative' }} aria-label="Notifications">
+        <button onClick={() => store.set((d) => { d.dark = !d.dark; })} style={{ border: 'none', background: 'none', padding: 9, margin: -9 }} aria-label="Theme"><Icon n={s.dark ? 'sun' : 'moon'} s={21} /></button>
+        <button onClick={() => nav.push('search')} style={{ border: 'none', background: 'none', padding: 9, margin: -9 }} aria-label="Search"><Icon n="search" s={21} /></button>
+        <button onClick={() => nav.push('notifications')} style={{ border: 'none', background: 'none', padding: 9, margin: -9, position: 'relative' }} aria-label="Notifications">
           <Icon n="bell" s={21} />{unread && <span style={{ position: 'absolute', top: -1, right: 0, width: 7, height: 7, borderRadius: 4, background: 'var(--amber2)' }} />}
         </button></>}
     </div>
@@ -185,7 +185,7 @@ function HomeFull() {
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
                 <div className="label">{header}</div>
-                <button onClick={() => store.set((d) => { d.hide = !d.hide; })} style={{ border: 'none', background: 'none', padding: 0 }} aria-label="Hide amounts"><Icon n={s.hide ? 'eyeOff' : 'eye'} s={20} c="var(--ink2)" /></button>
+                <button onClick={() => store.set((d) => { d.hide = !d.hide; })} style={{ border: 'none', background: 'none', padding: 10, margin: -10 }} aria-label="Hide amounts"><Icon n={s.hide ? 'eyeOff' : 'eye'} s={20} c="var(--ink2)" /></button>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 16px', flexWrap: 'wrap' }}>
                 <div className="mono" style={{ fontSize: 36, fontWeight: 500, letterSpacing: '-0.03em' }}>{m(big)}</div>

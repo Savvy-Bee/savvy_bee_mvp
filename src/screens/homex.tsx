@@ -74,7 +74,7 @@ export function Activity({ search }: { search?: boolean }) {
     <Page>
       <NavHeader title="Activity" onBack={nav.back} right={<IconBtn icon="search" onClick={() => setShowQ(!showQ)} />} />
       <Scroll>
-        {showQ && <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--input)', borderRadius: 14, padding: '0 14px', height: 44, marginBottom: 12 }}><Icon n="search" s={17} c="var(--ink3)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search merchants or categories" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--ink)' }} /></div>}
+        {showQ && <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--input)', borderRadius: 14, padding: '0 14px', height: 44, marginBottom: 12 }}><Icon n="search" s={17} c="var(--ink3)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search merchants or categories" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: 'var(--ink)' }} /></div>}
         <Card>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="label">This month</div><span style={{ fontSize: 13, color: 'var(--ink2)' }}>{monthName()} ▾</span></div>
           <div style={{ display: 'flex', gap: 30, marginTop: 12 }}>
@@ -152,8 +152,8 @@ export function Search() {
   return (
     <Page>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 16px 12px' }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--input)', borderRadius: 14, padding: '0 14px', height: 46 }}><Icon n="search" s={17} c="var(--ink3)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Savvy Bee" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 15, color: 'var(--ink)' }} /></div>
-        <button onClick={nav.back} style={{ border: 'none', background: 'none', fontSize: 15, color: 'var(--ink2)', cursor: 'pointer' }}>Cancel</button>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, background: 'var(--input)', borderRadius: 14, padding: '0 14px', height: 46 }}><Icon n="search" s={17} c="var(--ink3)" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Savvy Bee" style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: 'var(--ink)' }} /></div>
+        <button onClick={nav.back} style={{ border: 'none', background: 'none', fontSize: 15, color: 'var(--ink2)', cursor: 'pointer', padding: '10px 4px', margin: '-10px 0' }}>Cancel</button>
       </div>
       <Scroll>
         {txns.length > 0 && <><Label style={{ marginTop: 4 }}>Transactions</Label>{txns.map((t, i) => <LRow key={t.id} icon={txnIcon(t)[0]} tone={txnIcon(t)[1]} title={t.narration} sub={dayLabel(t.date)} right={fmt(t.amount)} last={i === txns.length - 1} onClick={() => nav.push('txn', { id: t.id })} />)}</>}
@@ -249,7 +249,7 @@ export function Twin({ id }: { id?: string }) {
         </div>
       </Scroll>
       <Sheet open={own} onClose={() => setOwn(false)} title="Describe your own twin">
-        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="35, own a home in Abuja, ₦30M invested, take every August off…" rows={4} style={{ width: '100%', borderRadius: 14, border: 'none', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 14, fontSize: 15, fontFamily: 'inherit', color: 'var(--ink)', resize: 'none', outline: 'none' }} />
+        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="35, own a home in Abuja, ₦30M invested, take every August off…" rows={4} style={{ width: '100%', borderRadius: 14, border: 'none', background: 'var(--card)', boxShadow: 'inset 0 0 0 1px var(--border)', padding: 14, fontSize: 16, fontFamily: 'inherit', color: 'var(--ink)', resize: 'none', outline: 'none' }} />
         <div style={{ marginTop: 14 }}><Btn disabled={desc.length < 10} onClick={() => { setOwn(false); toast('Nahl is modelling your twin'); setTimeout(() => nav.push('twin', { id: 'builder' }), 600); }}>Model my twin</Btn></div>
       </Sheet>
     </Page>

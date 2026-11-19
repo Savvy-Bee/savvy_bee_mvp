@@ -94,7 +94,7 @@ function SpendFull() {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
       <RootHeader title="Spending" right={<><button onClick={() => nav.push('activity')} style={{ border: 'none', background: 'var(--input)', borderRadius: 18, padding: '8px 14px', fontSize: 13.5, color: 'var(--ink)', cursor: 'pointer', fontFamily: 'inherit' }}>{monthName()} ▾</button><ThemeBtn /></>} />
-      <div className="noscroll" style={{ flex: 1, overflowY: 'auto', paddingBottom: 70 }}>
+      <div className="noscroll" style={{ flex: 1, overflowY: 'auto', paddingBottom: 16 }}>
         <Carousel items={cards} width={268} />
         <div style={{ padding: '0 20px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
@@ -177,7 +177,6 @@ function SpendFull() {
           ))}
         </div>
       </div>
-      <button onClick={() => nav.push('transfer')} className="press" style={{ position: 'absolute', right: 18, bottom: 128, zIndex: 5, border: 'none', borderRadius: 28, background: '#1C1917', color: '#fff', padding: '14px 20px', fontSize: 15, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 8, boxShadow: '0 8px 20px rgba(0,0,0,.25)', cursor: 'pointer' }}><Icon n="send" s={17} c="#fff" />Send / Pay</button>
       {subs.unusedMonthly > 0 && <Nudge text={`${fmt(subs.unusedMonthly)}/mo is sitting in subscriptions you haven't opened in weeks.`} action="Review" onAction={() => nav.push('subs')} />}
       <AskBar placeholder="Ask me about your spending" />
     </div>

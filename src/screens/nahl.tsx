@@ -72,7 +72,7 @@ export function Nahl() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(q); }} style={{ padding: '8px 16px', flex: 'none' }}>
         <div style={{ height: 52, borderRadius: 26, background: 'var(--input)', display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px 0 18px' }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Nahl anything..." style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 15.5, color: 'var(--ink)' }} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Nahl anything..." style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 16, color: 'var(--ink)' }} />
           <button type="submit" disabled={!q.trim()} style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: q.trim() ? 'var(--ink)' : 'transparent', display: 'grid', placeItems: 'center' }} aria-label="Send">{q.trim() ? <Icon n="arrowUp" s={18} c="var(--bg)" /> : <Icon n="mic" s={18} c="var(--ink2)" />}</button>
         </div>
       </form>

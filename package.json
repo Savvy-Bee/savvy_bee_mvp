@@ -1,13 +1,13 @@
 {
   "name": "savvy-bee",
   "version": "1.0.0",
-  "description": "",
+  "description": "Savvy Bee: web app (React + Vite). Backend in server/.",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
