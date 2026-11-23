@@ -63,7 +63,7 @@ Do these in order. Each one ends with something the app can use. Dates come from
 
 **Sending money needs a second pair of eyes.** Anything that moves real money out (PayRep payouts) gets reviewed by an experienced backend engineer before it is switched on for users. If that review cannot happen before launch, launch with receiving, viewing, bank linking and Nahl only, and switch sending on later.
 
-Out of scope for now (frontend stays mocked, see section 9): Hive / savings circles, the Invest broker, Nahl as an LLM.
+Out of scope for now (frontend stays mocked, see section 9): Hive / savings circles, the Invest broker. Nahl on Claude is built server-side (section 10).
 
 ## 4. Stack and infrastructure
 
@@ -189,6 +189,13 @@ Codes in use: `invalid`, `unauthenticated`, `otp_wrong`, `otp_expired`, `otp_loc
 | POST | `/notifications/read` | | `{ ok }` |
 | GET | `/activity` | | `{ activity[] }` wallet ledger + bank transactions merged |
 
+### Nahl
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/nahl/ask` | `{ question, history?: [{ role: 'user'\|'nahl', text }] }` | `{ id, answer: { text, maths?, actions? }, source: 'claude'\|'rules', fallbackReason?, tools[], model?, ms }` |
+| GET | `/nahl/chips` | | `{ chips[] }` suggested questions |
+| GET | `/nahl/history` | | `{ history[] }` the user's last 50 questions and answers |
+
 ### Invest (broker not signed: fills instantly at the quoted price)
 | Method | Path | Body | Returns |
 |---|---|---|---|
@@ -252,7 +259,31 @@ Be clear with the team on these; none of them should block milestones 1 to 6.
 - **Subscription detection** (recurring debits from linked banks) is not written; the table and endpoints exist.
 - **Invest:** no broker or fund manager signed. Orders fill instantly at the quoted price. Prices and the stock/fund catalogue come from `src/data/demo.ts` in the app today; a market data source is needed.
 - **Hive / savings circles / co-own:** not in the backend. Pooled money needs a custody arrangement (trustee or partner account) before any of it can be real. App screens stay on mock data.
-- **Nahl:** answers are deterministic rules in `src/nahl.ts`. An LLM endpoint (`POST /v1/nahl/ask`) that reads the user's data server-side is a later milestone.
+- **Nahl:** `POST /v1/nahl/ask` is built (see section 10). The app still calls the local rules in `src/nahl.ts` until it is wired to the API (milestone 6).
 - **Ops tooling:** a minimal admin view for stuck holds, capped inflows and KYC reviews.
 - **Reconciliation:** a daily job comparing the ledger with PayRep's statement: each user's PayRep balance must equal their wallet plus their goal pots (`MONEY_MODEL.md` rule 1).
 - **Device binding / session revocation:** tokens are 30-day JWTs with no revocation list yet.
+
+## 10. Nahl on Claude
+
+Code: `server/src/nahl/` (`state.ts`, `tools.ts`, `answer.ts`) and `server/src/routes/nahl.ts`. Tests: `server/test/nahl.test.ts`.
+
+**The maths comes first; words wrap it.** Claude never computes money. For each question it calls tools that run the app's own `src/engine.ts` over the user's data loaded from Postgres:
+
+| Tool | What it answers |
+|---|---|
+| `overview` | Totals, safe-to-spend, Safety Floor, bills before payday, tier and send limit left today |
+| `check_affordability` | Can I spend ₦X by a date and stay above the floor (paydays, bills, everyday pace). Offers the goal-pause lever when short |
+| `check_send` | What sending ₦X now does: fee, wallet after, floor, bills at risk, CBN daily limit |
+| `spending_breakdown` | This month by budget category, overspends, unused subscriptions |
+| `recent_transactions` | Search the feed by category or narration ("uber", "dstv") |
+| `goal_status` | Saved, target, monthly, landing date, on track for due date |
+| `subscriptions` | Live subscriptions, unused ones, yearly saving |
+
+**Guardrails.** Every ₦ figure in Claude's answer must appear in a tool output (or the question); one rewrite is allowed, then Nahl falls back to the deterministic answer from `src/nahl.ts`. It also falls back with no `ANTHROPIC_API_KEY`, on an API error or after 5 tool steps. Actions (pause a goal transfer, cancel subscriptions) only come from tool results and the app asks the user to approve each one: Nahl never moves money. Every question, answer, tool call and fallback reason is stored in `nahl_logs` for evaluation.
+
+**Config.** `ANTHROPIC_API_KEY` (secret store), `NAHL_MODEL` (default `claude-sonnet-5-5`).
+
+**Testing Nahl.** `npm run nahl:eval -- cases.json` runs test cases against the demo persona on an in-memory database (format at the top of `server/scripts/nahl-eval.ts`) and writes `nahl-eval-results.json`. Without a key it runs the rules, which is the baseline to beat. For a running server, `SEED_DEMO=1 npm run dev` (or `npm run seed:demo` against a database) loads the demo persona: sign in with phone `08030000000`, OTP `123456` (mock OTP only).
+
+**Not done yet.** Hive circles and live investment prices are not in the backend, so Nahl says it can't see them. Server holdings are valued at cost. Wallet commitments (bills, goal transfers) live in the new `commitments` table but have no API to edit them yet. The app is not calling `/nahl/ask` yet. Not yet run against the live Claude API (no key in CI).
