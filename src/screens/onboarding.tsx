@@ -4,6 +4,9 @@ import { store, useApp, uid } from '../store';
 import { Btn, Field, Tile, Dashes, Dots, Note, Footer, Scroll, Code, Sheet, BankBadge, toast } from '../ui/kit';
 import { Icon, BeeMark } from '../ui/icons';
 import { bvnStart, bvnConfirm, verifyNin, submitAddress } from '../services';
+import { api, otpStart, otpVerify } from '../api';
+/** The OTP challenge between the phone and code screens (not persisted: a reload means a new code). */
+const challenge = { id: '' };
 import { mono } from '../rails/mock';
 import { MonoWidget } from './mono';
 import { fmt, naira } from '../engine';
@@ -49,7 +52,7 @@ export function Welcome() {
       </div>
       <Footer>
         <Btn onClick={() => store.set((d) => { d.stage = 'intro'; })}>Get started</Btn>
-        <Btn variant="ghost" onClick={() => { store.loadDemo(); toast('Signed in as the demo user'); }} style={{ marginTop: 8, color: 'var(--ink)' }}>I already have an account</Btn>
+        <Btn variant="ghost" onClick={() => { if (api.on) { store.set((d) => { d.stage = 'phone'; }); return; } store.loadDemo(); toast('Signed in as the demo user'); }} style={{ marginTop: 8, color: 'var(--ink)' }}>I already have an account</Btn>
         <div className="mono" style={{ textAlign: 'center', fontSize: 10, letterSpacing: '.12em', color: 'var(--ink3)', marginTop: 14 }}>CBN-LICENSED CUSTODY · NDIC-INSURED · LAGOS, NG</div>
       </Footer>
     </div>
@@ -87,6 +90,14 @@ export function Phone() {
   const [v, setV] = useState(s.user.phone);
   const digits = v.replace(/\D/g, '').replace(/^0/, '');
   const ok = digits.length === 10;
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (!api.on) { store.set((d) => { d.user.phone = digits; d.stage = 'otp'; }); return; }
+    setBusy(true);
+    try { const r = await otpStart(digits); challenge.id = r.challengeId; store.set((d) => { d.user.phone = digits; d.stage = 'otp'; }); }
+    catch (e: any) { toast(e.message); }
+    setBusy(false);
+  };
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Top onBack={() => store.set((d) => { d.stage = 'intro'; })} />
@@ -97,7 +108,7 @@ export function Phone() {
       </Scroll>
       <Footer>
         <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginBottom: 14 }}>By continuing you agree to the <span style={{ color: 'var(--ink2)' }}>Terms</span> and <span style={{ color: 'var(--ink2)' }}>Privacy Policy</span>.</div>
-        <Btn disabled={!ok} onClick={() => store.set((d) => { d.user.phone = digits; d.stage = 'otp'; })}>Send code</Btn>
+        <Btn disabled={!ok} loading={busy} onClick={send}>Send code</Btn>
       </Footer>
     </div>
   );
@@ -110,7 +121,12 @@ export function Otp() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { const h = setInterval(() => setT((x) => Math.max(0, x - 1)), 1000); return () => clearInterval(h); }, []);
   const p = s.user.phone;
-  const verify = () => { setBusy(true); setTimeout(() => store.set((d) => { d.stage = 'unlock'; }), 700); };
+  const verify = async () => {
+    setBusy(true);
+    if (!api.on) { setTimeout(() => store.set((d) => { d.stage = 'unlock'; }), 700); return; }
+    try { const r = await otpVerify(challenge.id, c); store.set((d) => { d.stage = r.isNew ? 'unlock' : 'app'; }); }
+    catch (e: any) { toast(e.message); setC(''); setBusy(false); }
+  };
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <Top onBack={() => store.set((d) => { d.stage = 'phone'; })} />
@@ -119,9 +135,9 @@ export function Otp() {
         <div style={{ fontSize: 16, color: 'var(--ink2)', marginTop: 10, marginBottom: 34 }}>Sent to <span className="mono" style={{ color: 'var(--ink)' }}>+234 {p.slice(0, 3)} ••• {p.slice(-3)}</span></div>
         <Code value={c} onChange={setC} />
         <div className="mono" style={{ textAlign: 'center', fontSize: 13, color: 'var(--ink3)', marginTop: 20 }}>
-          {t ? <>Didn't get it? Resend in 0:{String(t).padStart(2, '0')}</> : <button onClick={() => { setT(30); toast('New code sent'); }} style={{ border: 'none', background: 'none', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 13 }}>Resend code</button>}
+          {t ? <>Didn't get it? Resend in 0:{String(t).padStart(2, '0')}</> : <button onClick={async () => { setT(30); if (api.on) { try { challenge.id = (await otpStart(p)).challengeId; } catch (e: any) { toast(e.message); return; } } toast('New code sent'); }} style={{ border: 'none', background: 'none', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 13 }}>Resend code</button>}
         </div>
-        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink3)', marginTop: 10 }}>Demo: any 6 digits</div>
+        {!api.on && <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--ink3)', marginTop: 10 }}>Demo: any 6 digits</div>}
       </Scroll>
       <Footer><Btn disabled={c.length < 6} loading={busy} onClick={verify}>Verify</Btn></Footer>
     </div>

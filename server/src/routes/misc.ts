@@ -3,9 +3,13 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Db } from '../db';
 import { wrap } from '../util';
+import { loadState } from '../nahl/state';
 
 export function miscRoutes(db: Db) {
   const r = Router();
+
+  /** Everything the app shows, in the app's own State shape (src/model.ts). The app refreshes from this after every action. */
+  r.get('/state', wrap(async (req) => ({ state: await loadState(db, req.user.id) })));
 
   r.get('/budgets', wrap(async (req) => {
     const rows = (await db.query(`SELECT category, amount FROM budgets WHERE user_id = $1`, [req.user.id])).rows;

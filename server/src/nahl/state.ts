@@ -1,6 +1,6 @@
 // Builds the app's State shape for one user from Postgres, so Nahl runs the exact engine maths the app runs.
 // Hive circles are not in the backend yet, so circles is always [] here.
-import type { State, LedgerEntry, LinkedAccount, Txn, Goal, Commitment, Sub, Holding } from '../../../src/model';
+import type { State, LedgerEntry, LinkedAccount, Txn, Goal, Commitment, Sub, Holding, BillReceipt, Note } from '../../../src/model';
 import { fresh } from '../../../src/seed';
 import type { Q } from '../db';
 
@@ -8,7 +8,7 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
 export async function loadState(db: Q, userId: string): Promise<State> {
   const one = async (sql: string) => (await db.query(sql, [userId])).rows;
-  const [[u], [w], ledger, accounts, txns, goals, commitments, subs, budgets, holdings] = await Promise.all([
+  const [[u], [w], ledger, accounts, txns, goals, commitments, subs, budgets, holdings, bills, notes] = await Promise.all([
     one(`SELECT * FROM users WHERE id = $1`),
     one(`SELECT * FROM wallets WHERE user_id = $1`),
     one(`SELECT * FROM ledger_entries WHERE user_id = $1 ORDER BY created_at`),
@@ -19,6 +19,8 @@ export async function loadState(db: Q, userId: string): Promise<State> {
     one(`SELECT * FROM subscriptions WHERE user_id = $1`),
     one(`SELECT * FROM budgets WHERE user_id = $1`),
     one(`SELECT * FROM holdings WHERE user_id = $1`),
+    one(`SELECT * FROM bill_payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`),
+    one(`SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`),
   ]);
   if (!u) throw new Error(`no user ${userId}`);
 
@@ -50,5 +52,11 @@ export async function loadState(db: Q, userId: string): Promise<State> {
   s.budgets = Object.fromEntries(budgets.map((b: any) => [b.category, Number(b.amount)]));
   // Invest is on mocks: no market price on the server yet, so value holdings at cost.
   s.holdings = holdings.map((h: any): Holding => ({ ticker: h.ticker, name: h.name, units: Number(h.units), cost: Number(h.cost), price: Math.round(Number(h.cost) / Math.max(1e-9, Number(h.units))), kind: h.kind }));
+  s.bills = bills.map((b: any): BillReceipt => ({
+    id: b.id, date: iso(b.created_at), category: b.category, biller: b.biller, customerRef: b.customer_ref, customerName: b.customer_name ?? undefined, plan: b.plan ?? undefined,
+    amount: Number(b.amount), status: b.status, requestId: b.request_id, token: b.token ?? undefined, units: b.units == null ? undefined : Number(b.units), entryId: b.entry_id,
+  }));
+  s.notes = notes.map((n: any): Note => ({ id: n.id, date: iso(n.created_at), title: n.title, body: n.body, read: n.read, tone: n.tone ?? 'info' }));
+  s.frozen = !!w?.frozen;
   return s;
 }
