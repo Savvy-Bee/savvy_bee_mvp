@@ -7,6 +7,13 @@ import { fromMono } from './seed';
 import { tierOf, walletBalance, limitLeft, capRoom, fmt } from './engine';
 import { TIERS, TRANSFER_FEE, WALLET_PARTNER } from './config';
 import type { LedgerEntry, Note, BillReceipt } from './model';
+import { api, call, refresh } from './api';
+
+// With VITE_API_URL set (api.on), each flow below calls the backend and then reloads State from it;
+// the mock path underneath is the in-browser demo and stays exactly as it was.
+const pin = () => store.get().user.pin || '1234';
+/** Local, optimistic edit plus the matching API call; a failed call is undone by the refresh and shown as a note. */
+const alsoOnServer = (p: Promise<unknown>) => { p.then(refresh).catch((e) => { note('That did not save', e?.message ?? 'Try again', 'warn'); refresh().catch(() => {}); }); };
 
 const now = () => new Date().toISOString();
 const mask = (v: string) => v.slice(0, 2) + '•••••' + v.slice(-4);
@@ -17,6 +24,7 @@ export function note(title: string, body: string, tone: Note['tone'] = 'info') {
 
 // ---------------- Bank linking (Mono Connect) ----------------
 export async function linkBank(bankCode: string, username: string, password: string) {
+  if (api.on) { await call('POST', '/banks/link/start'); /* live: open the returned Mono Connect url; the widget returns the code */ const { account } = await call('POST', '/banks/link/complete', { code: `code_${bankCode}` }); await refresh(); return account.id as string; }
   const s = store.get();
   await mono.initiate({ name: s.user.name || 'Savvy Bee user', email: s.user.email || `${s.user.phone}@users.mysavvybee.com` }, uid('ref'));
   const { code } = await mono.widgetLogin(bankCode, username, password);
@@ -32,6 +40,7 @@ export async function linkBank(bankCode: string, username: string, password: str
 }
 
 export async function syncBank(id: string) {
+  if (api.on) { try { await call('POST', `/banks/${id}/sync`); } finally { await refresh(); } return; }
   const s = store.get();
   const a = s.accounts.find((x) => x.id === id);
   if (!a) return;
@@ -41,17 +50,20 @@ export async function syncBank(id: string) {
 }
 
 export async function unlinkBank(id: string) {
+  if (api.on) { await call('DELETE', `/banks/${id}`); await refresh(); return; }
   await mono.unlink(id);
   store.set((d) => { d.accounts = d.accounts.filter((x) => x.id !== id); });
 }
 
 // ---------------- KYC (Mono Lookup) ----------------
 export async function bvnStart(bvn: string) {
+  if (api.on) { const r = await call('POST', '/kyc/bvn/start', { bvn }); return { sessionId: r.sessionId as string, hint: r.hint as string, bvn }; }
   const r = await lookup.bvnInitiate(bvn);
   await lookup.bvnVerify(r.data.session_id, r.data.methods[0].method);
   return { sessionId: r.data.session_id, hint: r.data.methods[0].hint, bvn };
 }
 export async function bvnConfirm(sessionId: string, otp: string, bvn: string) {
+  if (api.on) { await call('POST', '/kyc/bvn/confirm', { sessionId, otp }); await refresh(); return; }
   const r = await lookup.bvnDetails(sessionId, otp, store.get().user.name);
   store.set((d) => {
     d.user.bvn = mask(bvn);
@@ -60,11 +72,13 @@ export async function bvnConfirm(sessionId: string, otp: string, bvn: string) {
   await ensureWallet(bvn, undefined);
 }
 export async function verifyNin(nin: string) {
+  if (api.on) { await call('POST', '/kyc/nin', { nin }); await refresh(); return; }
   const r = await lookup.nin(nin, store.get().user.name);
   store.set((d) => { d.user.nin = mask(nin); if (!d.user.name) d.user.name = cap(`${r.data.firstname} ${r.data.surname}`); });
   await ensureWallet(undefined, nin);
 }
 export async function submitAddress(address: string, file: string) {
+  if (api.on) { /* no upload bucket yet (docs/BACKEND.md section 4): send a placeholder until signed uploads exist */ await call('POST', '/kyc/address', { address, documentUrl: /^https?:\/\//.test(file) ? file : `https://uploads.pending.mysavvybee.com/${encodeURIComponent(file || 'document')}` }); await refresh(); return; }
   await lookup.address(address, file);
   store.set((d) => { d.user.address = address; d.user.addressFile = file; d.user.addressStatus = 'in_review'; });
   setTimeout(() => {
@@ -77,6 +91,7 @@ const cap = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase
 
 /** Creates the user's permanent NUBAN the first time BVN or NIN is verified. */
 export async function ensureWallet(bvn?: string, nin?: string) {
+  if (api.on) return; // the server opens the wallet inside KYC
   const s = store.get();
   if (s.wallet || tierOf(s.user) < 1) return;
   const [firstname = 'Savvy', lastname = 'Bee'] = (s.user.name || 'Savvy Bee').split(' ');
@@ -109,6 +124,7 @@ export function handleInflowWebhook(w: FlwInflowWebhook): { ok: boolean; reason?
 
 /** Demo control: someone sends money to the user's NUBAN. */
 export function simulateInflow(nairaAmount: number, from = { name: 'TUNDE BAKARE', bank: 'Access Bank', account: '0691234567' }) {
+  if (api.on) return { ok: false, reason: 'not_in_api_mode' }; // inflows arrive by webhook on the server
   const s = store.get();
   if (!s.wallet) return { ok: false, reason: 'no_wallet' };
   return handleInflowWebhook(flw.inflowWebhook(s.wallet.txRef, nairaAmount, from));
@@ -116,6 +132,7 @@ export function simulateInflow(nairaAmount: number, from = { name: 'TUNDE BAKARE
 
 /** Fund from a linked bank (Mono DirectPay one-time debit). */
 export async function fundFromBank(accountId: string, amount: number) {
+  if (api.on) { const r = await call('POST', '/wallet/fund', { accountId, amount, pin: pin() }, { money: true }); if (r.authorizeUrl) window.open(r.authorizeUrl, '_blank'); await refresh(); return; }
   const s = store.get();
   const a = s.accounts.find((x) => x.id === accountId);
   if (!a || !s.wallet) throw new RailError('no_wallet', 'Open your wallet first');
@@ -134,11 +151,13 @@ export async function fundFromBank(accountId: string, amount: number) {
 
 // ---------------- Transfers out ----------------
 export async function resolveAccount(accountNumber: string, bankCode: string) {
+  if (api.on) return (await call('POST', '/transfers/resolve', { accountNumber, bankCode })).accountName as string;
   const r = await flw.resolve(accountNumber, bankCode);
   return r.data.account_name;
 }
 
 export async function sendMoney(p: { bankCode: string; bankName: string; accountNumber: string; accountName: string; amount: number; narration: string }) {
+  if (api.on) { const { transfer } = await call('POST', '/transfers', { ...p, pin: pin() }, { money: true }); await refresh(); return { ok: transfer.status !== 'failed', ref: transfer.ref as string, fee: transfer.fee as number, message: (transfer.message ?? '') as string, entryId: transfer.entryId as string }; }
   const s = store.get();
   const fee = TRANSFER_FEE(p.amount);
   if (!s.wallet) throw new RailError('no_wallet', 'Verify your BVN or NIN to open your wallet');
@@ -159,6 +178,7 @@ export async function sendMoney(p: { bankCode: string; bankName: string; account
 
 // ---------------- Bills (VTpass) ----------------
 export async function payBill(p: { category: string; biller: string; serviceID: string; billersCode: string; variation?: string; plan?: string; amount: number; phone: string; customerName?: string }) {
+  if (api.on) { const { bill } = await call('POST', '/bills', { category: p.category, biller: p.biller, serviceID: p.serviceID, billersCode: p.billersCode, variationCode: p.variation, plan: p.plan, amount: p.amount, phone: p.phone, customerName: p.customerName, pin: pin() }, { money: true }); await refresh(); if (bill.status === 'pending') setTimeout(() => requeryBill(bill.id), 5000); return bill.id as string; }
   const s = store.get();
   if (!s.wallet) throw new RailError('no_wallet', 'Verify your BVN or NIN to open your wallet');
   if (p.amount > walletBalance(s.ledger)) throw new RailError('insufficient', 'Not enough in your wallet');
@@ -197,6 +217,7 @@ function applyBillResult(billId: string, status: string, token?: string, units?:
 }
 
 export async function requeryBill(billId: string) {
+  if (api.on) { const { bill } = await call('POST', `/bills/${billId}/requery`); await refresh(); if (bill.status === 'pending') setTimeout(() => requeryBill(billId), 5000); return; }
   const b = store.get().bills.find((x) => x.id === billId);
   if (!b || b.status !== 'pending') return;
   const r = await vtpass.requery(b.requestId);
@@ -212,6 +233,7 @@ export function moveToGoal(goalId: string, amount: number) {
     d.ledger.push({ id: uid('led'), date: now(), narration: `To ${g.name}`, amount: -amount, kind: 'pot', category: 'Savings', status: 'posted', ref: uid('pot'), internal: true });
     d.goals.find((x) => x.id === goalId)!.saved += amount;
   });
+  if (api.on) alsoOnServer(call('POST', `/goals/${goalId}/deposit`, { amount }));
 }
 export function withdrawFromGoal(goalId: string, amount: number) {
   const g = store.get().goals.find((x) => x.id === goalId)!;
@@ -221,6 +243,7 @@ export function withdrawFromGoal(goalId: string, amount: number) {
     d.ledger.push({ id: uid('led'), date: now(), narration: `From ${g.name}`, amount, kind: 'pot', category: 'Savings', status: 'posted', ref: uid('pot'), internal: true });
     d.goals.find((x) => x.id === goalId)!.saved -= amount;
   });
+  if (api.on) alsoOnServer(call('POST', `/goals/${goalId}/withdraw`, { amount, pin: pin() }, { money: true }));
 }
 export function pauseGoal(goalId: string, cycles: number) {
   store.set((d) => { const g = d.goals.find((x) => x.id === goalId); if (g) g.pausedCycles = cycles; });
@@ -238,6 +261,7 @@ export function buyAsset(p: { ticker: string; name: string; price: number; amoun
     if (h) { h.units = Math.round((h.units + units) * 100) / 100; h.cost += p.amount; }
     else d.holdings.push({ ticker: p.ticker, name: p.name, units: Math.round(units * 100) / 100, price: p.price, cost: p.amount, kind: p.kind });
   });
+  if (api.on) alsoOnServer(call('POST', '/invest/orders', { side: 'buy', ticker: p.ticker, name: p.name, kind: p.kind, price: p.price, amount: p.amount, pin: pin() }, { money: true }));
 }
 export function sellAsset(ticker: string, units: number) {
   const h = store.get().holdings.find((x) => x.ticker === ticker);
@@ -249,5 +273,6 @@ export function sellAsset(ticker: string, units: number) {
     if (x.units <= 0.001) d.holdings = d.holdings.filter((y) => y.ticker !== ticker);
     d.ledger.push({ id: uid('led'), date: now(), narration: `Sold ${ticker}`, amount: proceeds, kind: 'invest', category: 'Investing', status: 'posted', ref: uid('ord'), internal: true });
   });
+  if (api.on) alsoOnServer(call('POST', '/invest/orders', { side: 'sell', ticker, name: h.name, kind: h.kind ?? 'stock', price: h.price, units, pin: pin() }, { money: true }));
   return proceeds;
 }

@@ -129,3 +129,18 @@ describe('POST /v1/nahl/ask', () => {
     expect((await request(app).post('/v1/nahl/ask').set({ authorization: `Bearer ${token}` }).send({ question: '' })).body.error.code).toBe('invalid');
   });
 });
+
+describe('GET /v1/state', () => {
+  it('returns the app State for the signed-in user, with masked IDs only', async () => {
+    const db = await connect('');
+    await seedDemo(db);
+    const app = createApp(db, mockProviders(), null);
+    const st = await request(app).post('/v1/auth/otp/start').send({ phone: '08030000000' });
+    const token = (await request(app).post('/v1/auth/otp/verify').send({ challengeId: st.body.challengeId, code: '123456' })).body.token;
+    const r = await request(app).get('/v1/state').set({ authorization: `Bearer ${token}` });
+    expect(r.status).toBe(200);
+    expect(positions(r.body.state).wallet).toBe(847_200_00);
+    expect(r.body.state.user.bvn).toMatch(/•/);
+    expect(JSON.stringify(r.body)).not.toMatch(/bvn_enc|nin_enc|pin_hash|22000008901/);
+  });
+});

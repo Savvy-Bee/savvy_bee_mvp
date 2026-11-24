@@ -235,6 +235,19 @@ How to swap: add `src/api.ts` (a `fetch` wrapper that sets the bearer token and 
 
 Two things move from the app to the server when you do this: the transaction PIN check (the app currently checks a local PIN) and tier limits (the server is now the source of truth; `engine.ts` keeps computing display numbers from what `/me` and `/wallet` return).
 
+### Status (24 Nov): built
+
+The app runs on the API when it is built with `VITE_API_URL` set, and on the in-browser mocks when it isn't (the demo).
+
+- `src/api.ts`: the fetch wrapper (bearer token, a fresh `Idempotency-Key` per money POST, errors as `RailError`), sign-in (`otpStart`, `otpVerify`), and `refresh()`.
+- **The server is the source of truth.** After every action the app reloads everything from `GET /v1/state`, which returns the app's own `State` shape (built by `server/src/nahl/state.ts`, masked IDs only). That saved hand-mapping about 20 response shapes.
+- `services.ts`: every money flow has an `if (api.on)` branch that calls the endpoint and then refreshes. The mock path underneath is unchanged.
+- Edits that screens write straight into the store (name, email, Safety Floor, payday, budgets, wallet freeze, new goals, goal pauses) are pushed to the server in the background by `startSync()`. Money never moves this way.
+- Kept local on refresh: UI state, Hive circles (not in the backend), and market prices for holdings (the server has none).
+- Tests: `test/api-mode.test.ts` runs the app's own `services.ts` against the real server: sign-up, wrong OTP, BVN to wallet, link a bank, top up, send, pay a bill, refused overspend, profile sync.
+
+**Known gaps:** the transaction PIN is still the app's local demo PIN (default `1234`), registered with the server on first sign-in, so the app needs a real set-PIN screen before testers. Bank linking calls the mock widget code; live needs the Mono Connect widget opened from `/banks/link/start`'s URL. Address proof has no upload bucket yet, so a placeholder URL is sent. Simulated inflows are not available in API mode, because inflows arrive by webhook.
+
 ## 8. Data model
 
 Full schema in `server/db/schema.sql`. Tables:
