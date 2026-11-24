@@ -1,0 +1,44 @@
+# Render Blueprint: the web app and the API, deployed from this (private) repo.
+# Render → New → Blueprint → pick Savvy-Bee/savvy_bee_mvp. Every push to main redeploys both.
+# Region: Frankfurt (closest Render region to Lagos). See docs/DEPLOY.md.
+services:
+  # The app. Static build of src/ (single index.html). With VITE_API_URL unset it runs on demo data (mock mode).
+  - type: web
+    name: savvy-bee-web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false   # leave empty for the demo; set to the API URL once the app is wired to it
+
+  # The API (server/). With DATABASE_URL unset it runs on in-memory Postgres (resets on restart) with the demo persona loaded.
+  - type: web
+    name: savvy-bee-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && cd server && npm ci
+    startCommand: cd server && if [ -n "$DATABASE_URL" ]; then npm run migrate; fi && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PROVIDERS
+        value: mock          # switch to live only after sandbox keys are in and tested
+      - key: SEED_DEMO
+        value: "1"           # demo persona: phone 08030000000, OTP 123456. Remove before real users.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PII_KEY
+        generateValue: true  # 256-bit, base64: encrypts BVN/NIN at rest. Never rotate without re-encrypting.
+      - key: DATABASE_URL
+        sync: false          # Supabase connection string (with ?sslmode=require). Empty = in-memory.
+      - key: CORS_ORIGIN
+        sync: false          # the web app's URL, e.g. https://savvy-bee-web.onrender.com
+      - key: ANTHROPIC_API_KEY
+        sync: false          # empty = Nahl answers from the rules (no cost)
