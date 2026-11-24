@@ -206,3 +206,29 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, key)
 );
+
+-- Wallet commitments Nahl plans around: bills and goal transfers that leave the wallet on a day of the month.
+CREATE TABLE IF NOT EXISTS commitments (
+  id        TEXT PRIMARY KEY,
+  user_id   TEXT NOT NULL REFERENCES users(id),
+  name      TEXT NOT NULL,
+  amount    BIGINT NOT NULL,
+  day       SMALLINT NOT NULL CHECK (day BETWEEN 1 AND 31),
+  kind      TEXT NOT NULL CHECK (kind IN ('bill','transfer','goal')),
+  goal_id   TEXT REFERENCES goals(id) ON DELETE CASCADE
+);
+
+-- Every Nahl question and answer, for evaluation. Holds financial context: same access rules as the ledger.
+CREATE TABLE IF NOT EXISTS nahl_logs (
+  id              TEXT PRIMARY KEY,
+  user_id         TEXT NOT NULL REFERENCES users(id),
+  question        TEXT NOT NULL,
+  answer          JSONB NOT NULL,
+  source          TEXT NOT NULL CHECK (source IN ('claude','rules')),
+  fallback_reason TEXT,
+  tools           JSONB NOT NULL DEFAULT '[]',
+  model           TEXT,
+  ms              INTEGER NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS nahl_logs_user_time ON nahl_logs (user_id, created_at DESC);

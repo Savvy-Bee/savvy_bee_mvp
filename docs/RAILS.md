@@ -71,4 +71,4 @@ Figures from the CBN tiered KYC framework. Secondary sources disagree, so the bi
 
 - The server lives in `server/` and is described in `docs/BACKEND.md`: ledger, webhooks, idempotency, transfers, bills, goals and bank linking are implemented there against mocked providers, with end-to-end tests. `server/src/providers/live.ts` holds the live clients for the calls above, not yet run against sandbox.
 - The app still runs on the browser mocks until `services.ts` is switched to the API (BACKEND.md section 7).
-- Not built anywhere yet: circles escrow, a real invest broker, savings rules execution, and the LLM layer for Nahl (today deterministic maths in `src/nahl.ts`).
+- Not built anywhere yet: circles escrow, a real invest broker, savings rules execution, (Nahl on Claude is built server-side, `POST /v1/nahl/ask`; the app still uses the local rules in `src/nahl.ts` until it is wired to the API).

@@ -13,6 +13,11 @@ export const env = {
   flw: { secret: process.env.FLW_SECRET_KEY ?? '', hash: process.env.FLW_SECRET_HASH ?? '' },
   vtpass: { base: process.env.VTPASS_BASE_URL ?? 'https://sandbox.vtpass.com/api', apiKey: process.env.VTPASS_API_KEY ?? '', secretKey: process.env.VTPASS_SECRET_KEY ?? '', publicKey: process.env.VTPASS_PUBLIC_KEY ?? '' },
   termii: process.env.TERMII_API_KEY ?? '',
+  /** Nahl on Claude. No key -> Nahl answers from the deterministic rules in ../src/nahl.ts. */
+  anthropicKey: process.env.ANTHROPIC_API_KEY ?? '',
+  nahlModel: process.env.NAHL_MODEL ?? 'claude-sonnet-5-5',
+  /** Load the demo persona (phone 08030000000) on start. Refused when PROVIDERS=live. */
+  seedDemo: process.env.SEED_DEMO === '1',
 };
 
 export type Tier = 0 | 1 | 2 | 3;

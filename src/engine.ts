@@ -139,3 +139,37 @@ export const dayLabel = (iso: string) => {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 export const ordinal = (n: number) => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] ?? 'th');
+
+// ---------- affordability over a window ----------
+const dim = (d: Date) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+/**
+ * Can the user spend `cost` by `target` and still sit on or above their Safety Floor?
+ * Walks each day from tomorrow to `target`: adds a salary on each payday (sized at this month's income so far),
+ * subtracts every wallet commitment that falls due (paused goal transfers skipped) and everyday spend at this month's pace.
+ * Spendable = wallet + linked banks; pots, investments and circles are not counted as spendable.
+ */
+export function affordBy(s: State, cost: number, target: Date, now = new Date()) {
+  const p = positions(s);
+  const spendable = p.wallet + p.external;
+  const m = monthStats(s, now);
+  const pace = Math.round(m.spent / Math.max(1, now.getDate()));
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.max(0, Math.round((new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime() - start.getTime()) / 86400_000));
+  let paydays = 0;
+  const due: { name: string; amount: number; date: string }[] = [];
+  for (let i = 1; i <= days; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    if (Math.min(s.payday, dim(d)) === d.getDate()) paydays++;
+    for (const c of s.commitments) {
+      if (Math.min(c.day, dim(d)) !== d.getDate()) continue;
+      if (c.kind === 'goal' && s.goals.find((g) => g.id === c.goalId)?.pausedCycles) continue;
+      due.push({ name: c.name, amount: c.amount, date: d.toISOString().slice(0, 10) });
+    }
+  }
+  const salary = m.inflow * paydays;
+  const bills = due.reduce((a, c) => a + c.amount, 0);
+  const everyday = pace * days;
+  const land = spendable + salary - bills - everyday - cost;
+  const floor = s.user.floor;
+  return { cost, days, spendable, paydays, salary, bills, due, pace, everyday, land, floor, ok: land >= floor, shortBy: Math.max(0, floor - land) };
+}

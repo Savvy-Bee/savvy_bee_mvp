@@ -17,8 +17,10 @@ import { goalRoutes } from './routes/goals';
 import { miscRoutes } from './routes/misc';
 import { investRoutes } from './routes/invest';
 import { webhookRoutes } from './routes/webhooks';
+import { nahlRoutes } from './routes/nahl';
+import type { NahlModel } from './nahl/answer';
 
-export function createApp(db: Db, p: Providers) {
+export function createApp(db: Db, p: Providers, nahl: NahlModel | null = null) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -30,7 +32,7 @@ export function createApp(db: Db, p: Providers) {
     next();
   });
 
-  app.get('/health', (_req, res) => res.json({ ok: true, providers: env.providers }));
+  app.get('/health', (_req, res) => res.json({ ok: true, providers: env.providers, nahl: nahl ? nahl.name : 'rules' }));
   app.use('/webhooks', webhookRoutes(db, p));
   app.use('/v1/auth', authRoutes(db, p));
 
@@ -43,6 +45,7 @@ export function createApp(db: Db, p: Providers) {
   app.use('/v1/bills', auth, billRoutes(db, p));
   app.use('/v1/goals', auth, goalRoutes(db));
   app.use('/v1/invest', auth, investRoutes(db));
+  app.use('/v1/nahl', auth, nahlRoutes(db, nahl));
   app.use('/v1', auth, miscRoutes(db));
 
   // One error shape for the app: { error: { code, message, ...extra } }
